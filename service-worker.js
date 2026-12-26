@@ -1,7 +1,7 @@
 // เก็บเฉพาะโครงแอป (HTML/CSS/JS/ฟอนต์/ไอคอน) ไว้ใช้ออฟไลน์
 // ไม่แคชสิ่งใดจาก YouTube: วิดีโอและภาพปกต้องใช้อินเทอร์เน็ตเสมอ
 // เมื่อแก้โค้ด ให้เปลี่ยนเลข VERSION ผู้ใช้จะเห็นปุ่ม "อัปเดต"
-const VERSION = '4.1.0';
+const VERSION = '4.1.1';
 const CACHE = 'karaoke-room-' + VERSION;
 const SHELL = [
   './', './index.html', './manifest.json', './css/style.css', './css/responsive.css', './css/theme.css',

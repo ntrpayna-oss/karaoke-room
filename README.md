@@ -1,4 +1,4 @@
-# KARAOKE ROOM (เวอร์ชัน YouTube 4.1.0)
+# KARAOKE ROOM (เวอร์ชัน YouTube 4.1.1)
 
 ห้องคาราโอเกะส่วนตัว วางลิงก์ YouTube เก็บเป็นคลังเพลงของตัวเอง แล้วร้องบนเวทีคอนเสิร์ตกับตัวละครของคุณ
 HTML5, CSS3, Vanilla JavaScript ล้วน ใช้ฟรี ไม่มี Backend ไม่ต้องมี API Key ไม่ต้องสมัครสมาชิก
