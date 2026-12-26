@@ -101,7 +101,7 @@ export const karaokeView = {
       const st = lyricsState(s?.lyrics);
       note.className = `ktv-note${st === 'partial' || st === 'untimed' ? ' bar' : ''}`;
       note.innerHTML = !s
-        ? empty('karaoke', 'เลือกเพลงก่อนเริ่มร้อง', 'วิดีโอและเนื้อร้องจะขึ้นในห้องนี้', '<div class="row wrap center"><a class="btn primary" href="#/library">ไปที่คลังเพลง</a><button class="btn" data-action="add-open">เพิ่มลิงก์ YouTube</button></div>')
+        ? empty('karaoke', 'เลือกเพลงก่อนเริ่มร้อง', 'วิดีโอและเนื้อร้องจะขึ้นในห้องนี้', '<div class="row wrap center"><a class="btn primary" href="#/library">ไปที่คลังเพลง</a><button class="btn" data-action="add-open">ค้นหาใน YouTube</button></div>')
         : st === 'none' ? empty('lyrics', 'เพลงนี้ยังไม่มีเนื้อเพลง', 'นำเข้าไฟล์ LRC หรือพิมพ์เองแล้วแตะจับเวลาตามวิดีโอ', `<button class="btn primary" data-action="lyrics-edit" data-id="${s.id}">เพิ่มเนื้อเพลง</button>`)
           : st !== 'synced' ? `<span>${st === 'partial' ? 'ยังตั้งเวลาไม่ครบ' : 'เนื้อเพลงนี้ยังไม่มีเวลา'} เลื่อนอ่านเองได้</span><button class="btn small" data-action="lyrics-edit" data-id="${s.id}">จับเวลา</button>` : '';
     };

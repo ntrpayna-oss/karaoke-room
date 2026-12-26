@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { player } from './player.js';
 import { warmUp, place } from './youtube-player.js';
 import { openAdd } from './youtube-import.js';
+import { searchView } from './youtube-search.js';
 import { homeView, libraryView, favoritesView } from './music-library.js';
 import { playlistView } from './playlist.js';
 import { karaokeView, installMiniPlayer, installKeyboard, leaveFullscreen, applyLook } from './karaoke-room.js';
@@ -14,6 +15,7 @@ import { settingsView, applyTheme } from './settings.js';
 
 const ROUTES = {
   home: { view: homeView, icon: 'home', label: 'หน้าแรก' },
+  search: { view: searchView, icon: 'search', label: 'ค้นหาเพลง', wide: true },
   library: { view: libraryView, icon: 'library', label: 'คลังเพลง' },
   karaoke: { view: karaokeView, icon: 'karaoke', label: 'ห้องร้อง' },
   playlist: { view: playlistView, icon: 'playlist', label: 'เพลย์ลิสต์' },
@@ -25,7 +27,7 @@ let current = null, cleanup = null;
 
 const parse = () => { const [, name = 'home', id = ''] = location.hash.split('/'); return ROUTES[name] ? [name, id] : ['home', '']; };
 function paintNav() {
-  const link = ([k, r]) => `<a href="#/${k}" class="${k === 'karaoke' ? 'main' : ''}" ${k === current[0] ? 'aria-current="page"' : ''}>${icon(r.icon)}<span>${r.label}</span></a>`;
+  const link = ([k, r]) => `<a href="#/${k}" class="${k === 'karaoke' ? 'main' : r.wide ? 'wide' : ''}" ${k === current[0] ? 'aria-current="page"' : ''}>${icon(r.icon)}<span>${r.label}</span></a>`;
   $('#nav').innerHTML = `<a class="brand" href="#/home"><img src="./assets/icons/icon.svg" alt="" width="36" height="36"><b>KARAOKE<br>ROOM</b></a>${Object.entries(ROUTES).filter(([, r]) => !r.hidden).map(link).join('')}`;
 }
 function show(first) {

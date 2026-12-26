@@ -106,6 +106,13 @@ class Player {
     this.index--;
     return this.#load(true);
   }
+  /** ร้องเพลงนี้ทันที โดยไม่ทิ้งเพลงที่ต่อคิวไว้ */
+  async playNow(id) {
+    if (this.id === id) return this.play();
+    if (!this.song) return this.playIds([id], 0);
+    this.enqueue([id], true);
+    return this.jump(this.queue.indexOf(id));
+  }
   jump(i) { this.index = i; return this.#load(true); }
   /** ให้เพลงนี้เป็นเพลงปัจจุบันโดยไม่ทิ้งคิวเดิม (ใช้ในหน้าแก้เนื้อเพลง) */
   async focus(id) {
