@@ -7,12 +7,16 @@ import { SHORTCUTS } from './karaoke-room.js';
 import { emit, on } from './events.js';
 import { $, esc, date, slider, register, toast, openDialog, confirmDialog, pickFiles, download, paintRange } from './ui.js';
 import { icon } from './icons.js';
+import { sky } from './newyear.js';
 
-const THEMES = { midnight: 'มิดไนท์', oled: 'ดำสนิท', ruby: 'ห้องทับทิม' };
+const THEMES = { light: 'ขาว', gray: 'เทา', dark: 'ดำ' };
 const LAYOUTS = { stage: 'เวที', video: 'วิดีโอ' };
+let repaintSky = null;
 export function applyTheme() {
   document.documentElement.dataset.theme = settings.theme;
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  repaintSky ??= sky(document.getElementById('sky'));
+  repaintSky();
   emit('theme');
 }
 let installEvent = null;

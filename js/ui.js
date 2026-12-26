@@ -156,14 +156,14 @@ export const empty = (ic, title, text, action = '') =>
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 export function cover(song, cls = '') {
   const h = hash(song.videoId);
-  const hue = 214 + ((h >>> 9) % 86);
+  const shade = 13 + ((h >>> 9) % 16);
   let beams = '';
   for (let i = 0; i < 4; i++) {
     const v = (h >>> (i * 6)) & 63;
     const x = 14 + v * 2.2, top = 40 + ((v * 7) % 90);
-    beams += `<path d="M${top} -4 L${x - 14} 96 L${x + 20} 96 Z" fill="hsl(${hue + i * 11} 85% ${58 + i * 5}%)" opacity="${0.22 + i * 0.09}"/>`;
+    beams += `<path d="M${top} -4 L${x - 14} 96 L${x + 20} 96 Z" fill="hsl(240 3% ${62 + i * 9}%)" opacity="${0.22 + i * 0.09}"/>`;
   }
-  return `<span class="cover ${cls}"><svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="hsl(${hue} 45% 13%)"/>${beams}</svg>${song.thumbnail ? `<img src="${esc(song.thumbnail)}" alt="" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin">` : ''}</span>`;
+  return `<span class="cover ${cls}"><svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="hsl(240 4% ${shade}%)"/>${beams}</svg>${song.thumbnail ? `<img src="${esc(song.thumbnail)}" alt="" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin">` : ''}</span>`;
 }
 document.addEventListener('error', (e) => { if (e.target.matches?.('.cover img')) e.target.remove(); }, true);
 

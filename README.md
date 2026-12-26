@@ -1,4 +1,4 @@
-# KARAOKE ROOM (เวอร์ชัน YouTube 3.1.0)
+# KARAOKE ROOM (เวอร์ชัน YouTube 4.0.0)
 
 ห้องคาราโอเกะส่วนตัว วางลิงก์ YouTube เก็บเป็นคลังเพลงของตัวเอง แล้วร้องบนเวทีคอนเสิร์ตกับตัวละครของคุณ
 HTML5, CSS3, Vanilla JavaScript ล้วน ใช้ฟรี ไม่มี Backend ไม่ต้องมี API Key ไม่ต้องสมัครสมาชิก
@@ -115,5 +115,5 @@ assets/  icons/  fonts/
 ```
 **แก้โค้ดแล้วนำขึ้นใหม่** เปลี่ยน `VERSION` ใน `service-worker.js` ทุกครั้ง ผู้ใช้จึงเห็นปุ่มอัปเดต
 
-ฟอนต์ Anuphan และ Bai Jamjuree ใช้สัญญาอนุญาต SIL OFL
+ฟอนต์ Google Sans ใช้สัญญาอนุญาต SIL OFL
 แอปนี้ไม่ได้สร้างหรือรับรองโดย YouTube การใช้งานวิดีโออยู่ภายใต้ข้อกำหนดของ YouTube

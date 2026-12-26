@@ -14,7 +14,6 @@
   .has-mini{--mini-h:92px}
   .sheet{margin:auto;border-radius:24px}.sheet>footer .btn{flex:0 0 auto}
   .song-form{grid-template-columns:200px 1fr}
-  .stage-art{height:300px}
   .order{display:flex}.grip{width:40px}
   .tile{flex-basis:232px}
   .plists{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
@@ -33,7 +32,6 @@
   #nav a{flex-direction:row;justify-content:flex-start;gap:14px;min-height:50px;padding:4px 14px;font-size:1rem;font-weight:500}
   #nav .main .i{width:24px;height:24px;padding:0;background:none;color:var(--accent)!important}#nav .main[aria-current]{background:rgb(var(--led-rgb)/.16)}
   #nav .brand{gap:12px;margin-bottom:18px}#nav .brand b{display:block;color:#fff;font:700 1.05rem/1.2 var(--display)}
-  .stage-card{display:grid;grid-template-columns:1.5fr 1fr;align-items:stretch}.stage-art{height:320px}.stage-info{align-self:center;padding:28px 32px}.stage-info h2{font-size:1.9rem}
   /* ปุ่มเล่นกับเครื่องมืออยู่แถวเดียว เหลือที่ให้วิดีโอ */
   .ktv-deck{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 40px;align-items:center}.ktv-deck .seek{grid-column:1/-1}.ktv-deck .keys{margin:0;width:100%}.deck-tools{width:100%;max-width:520px;margin-right:0}
 }
@@ -45,7 +43,7 @@
   .ktv-head{padding:0 8px 0 16px}.ktv-title h1{font-size:1rem}.ktv-title p{display:none}
   .ktv-deck{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 14px;align-items:center;padding:0 14px 4px}.ktv-deck .seek{grid-column:1/-1}.ktv-deck .keys{margin:0;width:100%}.keys .round.big{width:46px;height:46px;box-shadow:none}
   .ktv .empty{padding:0 20px;gap:2px}.ktv .empty>.i{display:none}.ktv .empty .btn{margin-top:6px}
-  .stage-art{height:200px}.sheet,.sheet.tall{max-height:96dvh}
+  .sheet,.sheet.tall{max-height:96dvh}
   body[data-view=karaoke] .sheet{max-height:96dvh;height:auto;margin:auto 0 0 auto;width:min(400px,48vw)}body[data-view=karaoke] #toasts{inset:auto 8px 100px auto;margin:0;max-width:46vw}
 }
 /* มือถือ: เพลงจากไฟล์มีปุ่มปรับเสียงเพิ่ม กระจายให้พอดีแถว */

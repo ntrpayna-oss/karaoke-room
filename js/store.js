@@ -6,7 +6,7 @@ export const songs = new Map();
 export const playlists = new Map();
 
 export const DEFAULTS = {
-  theme: 'midnight', // midnight | oled | ruby
+  theme: 'dark', // dark | gray | light
   layout: 'stage', // stage | video
   avatar: { v: 3, kind: 'drawn', skin: '#F2C6A0', hair: 'short', hairColor: '#1B1620', top: 'jacket', topColor: '#17181F', pants: 'shorts', pantsColor: '#34508A', glasses: true, hold: 'phin', image: '' },
   crowd: true, // เสียงคนดูและเอฟเฟกต์
@@ -29,7 +29,7 @@ export function cleanSettings(v = {}) {
   const range = (a, b) => (x) => Number.isFinite(x) && x >= a && x <= b;
   const one = (...o) => (x) => o.includes(x);
   return {
-    theme: pick('theme', one('midnight', 'oled', 'ruby')),
+    theme: pick('theme', one('dark', 'gray', 'light')),
     layout: pick('layout', one('stage', 'video')),
     avatar: cleanAvatar(v?.avatar),
     crowd: pick('crowd', (x) => typeof x === 'boolean'),

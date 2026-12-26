@@ -5,6 +5,7 @@ import { player } from './player.js';
 import { on } from './events.js';
 import { $, $$, esc, time, cover, lazyList, register, toast, openDialog, confirmDialog, empty } from './ui.js';
 import { icon } from './icons.js';
+import { season, left, fireworks } from './newyear.js';
 
 const collator = new Intl.Collator('th', { numeric: true, sensitivity: 'base' });
 const ISSUE = { removed: 'วิดีโอถูกลบหรือเป็นส่วนตัว', embed: 'เล่นนอก YouTube ไม่ได้', invalid: 'ลิงก์ไม่ถูกต้อง', html5: 'เล่นไม่ได้บนเครื่องนี้' };
@@ -103,11 +104,13 @@ function featured() {
   const score = (s) => (s.issue ? -200 : 0) + (s.favorite ? 20 : 0) + Math.min(15, s.playCount) + s.addedAt / 1e13;
   return [...songs.values()].sort((a, b) => score(b) - score(a))[0];
 }
-/** ภาพห้องร้องแบบทัศนมิติ: กรอบไฟ LED ซ้อนลึกเข้าหาจอ */
-const roomSVG = () => {
-  const f = [1.04, 0.86, 0.72, 0.6].map((k, i) => { const w = 400 * k, h = 230 * k; return `<rect x="${200 - w / 2}" y="${115 - h / 2}" width="${w}" height="${h}" rx="${8 * k}" style="opacity:${0.95 - i * 0.12}"/>`; }).join('');
-  return `<svg class="room" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="glow">${f}</g><g class="tube">${f}</g><path class="edge" d="M0 0 80 46M400 0 320 46M0 230 80 184M400 230 320 184"/></svg>`;
-};
+/** การ์ดต้อนรับ: ช่วงปีใหม่มีพลุและนับถอยหลัง นอกช่วงเป็นหัวข้อปกติ */
+function hero(first) {
+  const ny = season(), cell = (n, u) => `<div><b>${String(n).padStart(2, '0')}</b><span>${u}</span></div>`;
+  const top = ny?.mode === 'count' ? `<h2>นับถอยหลังสู่ปีใหม่ ${ny.year}</h2><div class="count-ny" id="ny" data-at="${ny.at}" role="timer" aria-label="นับถอยหลังสู่ปีใหม่">${left(ny.at).map((n, i) => cell(n, ['วัน', 'ชั่วโมง', 'นาที', 'วินาที'][i])).join('')}</div>`
+    : ny ? `<h2>ขอให้เป็นปีที่ร้องเพลงสนุกทุกวัน</h2><p class="hail">สวัสดีปีใหม่ ${ny.year}</p>` : `<h2>${first ? 'เริ่มจากเพลงแรกของคุณ' : 'เจอเพลงถูกใจ วางลิงก์ได้เลย'}</h2>`;
+  return `<section class="hero">${ny ? '<canvas aria-hidden="true"></canvas>' : ''}${top}${first ? '<p>วางลิงก์ YouTube แล้วขึ้นเวทีร้องได้ทันที หรือเลือกไฟล์เพลงในเครื่องเพื่อตัดเสียงร้องและปรับเสียง</p>' : ''}${linkForm('home')}</section>`;
+}
 export const homeView = {
   title: () => 'หน้าแรก',
   render(root) {
@@ -116,25 +119,29 @@ export const homeView = {
     root.innerHTML = `<header class="page-head home-head"><div><p>${hello}</p><h1>วันนี้ร้องเพลงอะไรดี</h1></div>
       <label class="search" id="home-find">${icon('search')}<input type="search" data-input="home-search" placeholder="ค้นหาในคลังเพลง" aria-label="ค้นหาเพลง"></label></header>
       <div id="home-results" hidden></div><div id="home-body"></div>`;
+    let stop = null;
+    const light = () => { stop?.(); const cv = $('.hero canvas', root); stop = cv ? fireworks(cv) : null; };
+    const tick = setInterval(() => { const n = $('#ny', root); if (!n) return; const v = left(+n.dataset.at); if (!v.some(Boolean)) return paint(); $$('b', n).forEach((b, i) => { const t = String(v[i]).padStart(2, '0'); if (b.textContent !== t) b.textContent = t; }); }, 1000);
     const sec = (title, body, link = '') => `<section class="home-sec"><header><h2>${title}</h2>${link}</header>${body}</section>`;
     const paint = () => {
       const typing = document.activeElement?.closest?.('#home-body .link-form')?.elements.link.value; // ไม่ให้ข้อความที่พิมพ์ค้างหาย
       const f = featured(), body = $('#home-body', root);
       $('#home-find', root).hidden = !f;
       if (!f) {
-        body.innerHTML = `<div class="stage-card void"><div class="stage-art">${roomSVG()}<div class="stage-screen blank">${icon('karaoke')}</div></div><div class="stage-info"><h2>เพิ่มเพลงแรกของคุณ</h2><p>วางลิงก์ YouTube หรือเลือกไฟล์เพลงในเครื่อง เพลงจากไฟล์ตัดเสียงร้องและปรับเสียงได้</p>${linkForm('home')}</div></div>`;
+        body.innerHTML = `<div class="hero-grid solo">${hero(true)}</div>`;
+        light();
         return;
       }
       const rc = homeLists.recent(), fv = homeLists.favHome(), cats = categories();
       const pl = [...playlists.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8);
-      body.innerHTML = `${linkForm('home')}
-        <div class="stage-card"><div class="stage-art">${roomSVG()}<div class="stage-screen">${cover(f, 'big')}</div></div>
-        <div class="stage-info"><h2>${esc(f.title)}</h2><p>${esc(f.artist || 'ไม่ระบุนักร้อง')}</p>
-        <div class="row wrap"><button class="btn primary" data-action="song-play" data-id="${f.id}" data-list="added">${icon('karaoke')}ร้องเพลงนี้</button></div></div></div>
+      const go = rc[0] ?? f; // ชวนกลับไปเพลงที่ร้องค้างไว้ก่อน
+      body.innerHTML = `<div class="hero-grid">${hero(false)}
+        <button class="song-card" data-action="song-play" data-id="${go.id}" data-list="${rc.length ? 'recent' : 'added'}">${cover(go, 'big')}<span><small>${rc.length ? 'ร้องต่อจากครั้งก่อน' : 'พร้อมขึ้นเวที'}</small><b>${esc(go.title)}</b><small>${esc(go.artist || 'ไม่ระบุนักร้อง')}</small></span><span class="go">${icon('play')}</span></button></div>
         ${rc.length ? sec('ร้องล่าสุด', `<ul class="tiles">${rc.map((s) => tile(s, 'recent')).join('')}</ul>`) : sec('เพิ่งเพิ่ม', `<ul class="tiles">${homeLists.added().slice(0, 12).map((s) => tile(s, 'added')).join('')}</ul>`, '<a href="#/library">ดูทั้งหมด</a>')}
         ${fv.length ? sec('เพลงโปรด', `<ul class="tiles">${fv.map((s) => tile(s, 'fav')).join('')}</ul>`, '<a href="#/favorites">ดูทั้งหมด</a>') : ''}
         ${sec('เพลย์ลิสต์ของฉัน', pl.length ? `<ul class="tiles">${pl.map((p) => { const ids = p.songIds.filter((i) => songs.has(i)); return `<li class="tile"><a href="#/playlist/${p.id}">${ids.length ? cover(songs.get(ids[0]), 'big stack') : `<span class="cover big blank">${icon('playlist')}</span>`}<b>${esc(p.name)}</b><small>${ids.length} เพลง</small></a></li>`; }).join('')}</ul>` : '<p class="hint">รวมเพลงที่อยากร้องต่อกันไว้เป็นชุด</p>', pl.length ? '<a href="#/playlist">ดูทั้งหมด</a>' : '<button class="link" data-action="playlist-new">สร้างเพลย์ลิสต์</button>')}
         ${cats.length ? sec('หมวดหมู่', `<div class="chips">${cats.map((c) => `<button class="chip" data-action="home-cat" data-cat="${esc(c)}">${esc(c)} <small>${[...songs.values()].filter((s) => s.category === c).length}</small></button>`).join('')}</div>`) : ''}`;
+      light();
       if (typing) { const i = $('.link-form input', body); i.value = typing; i.focus(); }
     };
     this.search = (q) => {
@@ -149,7 +156,7 @@ export const homeView = {
     paint();
     const again = () => { paint(); const q = $('#home-find input', root).value; if (q.trim()) this.search(q); };
     const offs = [on('songs', again), on('playlists', paint), on('player:song', markCurrent)];
-    return () => offs.forEach((f) => f());
+    return () => { offs.forEach((f) => f()); clearInterval(tick); stop?.(); };
   },
 };
 

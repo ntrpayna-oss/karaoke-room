@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th" data-theme="midnight">
+<html lang="th" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -8,20 +8,23 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://i.ytimg.com">
-<meta name="theme-color" content="#090B14">
+<meta name="theme-color" content="#0A0A0B">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
 <link rel="stylesheet" href="./css/style.css">
 <link rel="stylesheet" href="./css/responsive.css">
+<link rel="stylesheet" href="./css/theme.css">
+<link rel="preload" href="./assets/fonts/google-sans-thai-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   // ใช้ธีมล่าสุดทันที ไม่ให้จอกะพริบ
-  try { const u = JSON.parse(localStorage.getItem('karaoke-room:yt')) || {}; if (u.theme) document.documentElement.dataset.theme = u.theme; } catch {}
+  try { const u = JSON.parse(localStorage.getItem('karaoke-room:yt')) || {}; if (['dark', 'gray', 'light'].includes(u.theme)) document.documentElement.dataset.theme = u.theme; } catch {}
 </script>
 </head>
 <body class="booting">
 <a class="skip" href="#view" onclick="event.preventDefault();document.getElementById('view').focus()">ข้ามไปเนื้อหา</a>
 <div class="splash" role="status"><img src="./assets/icons/icon.svg" alt="" width="96" height="96"><b>KARAOKE ROOM</b><span id="boot-note">กำลังเปิดห้อง</span></div>
+<canvas id="sky" aria-hidden="true"></canvas>
 <nav id="nav" aria-label="เมนูหลัก"></nav>
 <main id="view" tabindex="-1"></main>
 <div id="stage" data-at="off"></div>
