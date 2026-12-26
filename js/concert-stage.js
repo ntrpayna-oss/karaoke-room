@@ -122,7 +122,7 @@ export class ConcertStage {
       const l = ch * (deep ? (img ? ar : 0.264) : img ? 0.27 : 0.185) - over, r = ch * (deep ? (img ? ar : 0.46) : 0.27);
       sh = clamp(((W - l - r - 14) * 9) / 16, 200, Math.max(200, H * (deep ? 0.55 : 0.7))); sw = Math.max(200, Math.min((sh * 16) / 9, W - l - r - 8));
       const free = W - l - r - sw;
-      x = free * (deep ? 0.46 : 0.5); cx = x + sw + l + (deep ? Math.max(0, free) * 0.4 : free * 0.16);
+      x = free * (deep ? 0.46 : 0.5); cx = x + sw + l + (deep ? Math.max(0, free) * 0.15 : free * 0.16);
       wall = deep ? Math.max(y + sh + 10, feet - H * 0.085) : y + sh + Math.max(8, H * 0.018);
     }
     const box = { left: `${Math.round(x)}px`, top: `${y}px`, width: `${Math.round(sw)}px`, height: `${Math.round(sh)}px` };

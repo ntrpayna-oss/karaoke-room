@@ -149,7 +149,7 @@ function cutBackground(c) {
   return true;
 }
 async function loadCharacter(file, cut) {
-  const b = await createImageBitmap(file), k = Math.min(1, 720 / b.height, 720 / b.width), c = document.createElement('canvas');
+  const b = await createImageBitmap(file), k = Math.min(1, 1280 / b.height, 1280 / b.width), c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(b, 0, 0, c.width, c.height);
