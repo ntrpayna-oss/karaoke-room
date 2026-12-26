@@ -106,10 +106,11 @@ export class ConcertStage {
     if (!this.on) return;
     const W = this.scene.clientWidth, H = this.scene.clientHeight;
     if (!W || !H) return;
-    const tall = W / H < 1.05, y = 48, img = !!this.avatar.pic, deep = !!this.gl, ar = img ? (this.avatar.pic.naturalWidth / this.avatar.pic.naturalHeight || 0.52) / 2 + 0.075 : 0;
+    const deep = !!this.gl, tall = W / H < 1.05, y = !deep ? 48 : tall ? 60 : Math.round(clamp(H * 0.15, 48, 110)), // 3 มิติ: เว้นรอบจอให้เห็นไฟและเอฟเฟกต์
+      img = !!this.avatar.pic, ar = img ? (this.avatar.pic.naturalWidth / this.avatar.pic.naturalHeight || 0.52) / 2 + 0.075 : 0;
     let x, sw, sh, ch, cx, wall, feet;
     if (tall) { // แนวตั้ง: วิดีโออยู่ครึ่งบนของผนังจอ ตัวละครยืนหน้าครึ่งล่าง
-      sw = Math.min(W - (W > 600 ? 60 : 0), (H * 0.52 * 16) / 9); sh = Math.max(200, (sw * 9) / 16); x = (W - sw) / 2;
+      sw = deep ? Math.min(W, Math.max(356, Math.min(W * 0.84, (H * 0.4 * 16) / 9))) : Math.min(W - (W > 600 ? 60 : 0), (H * 0.52 * 16) / 9); sh = Math.max(200, (sw * 9) / 16); x = (W - sw) / 2;
       const room = H - y - sh;
       feet = H - Math.max(this.gl ? Math.min(56, room * 0.2) : 30, room * 0.15);
       ch = Math.min(feet - y - sh - 10, W * 1.25); cx = W / 2;
@@ -119,10 +120,10 @@ export class ConcertStage {
       ch = Math.min(H * (deep ? 0.76 : 0.86), (feet - 46) / 0.955, W * (deep ? 0.4 : 0.44));
       const over = isFile() ? ch * 0.15 : 0; // เพลงจากไฟล์ไม่มีวิดีโอ YouTube ตัวละครจึงยืนทับหน้าจอได้จริง
       const l = ch * (deep ? (img ? ar : 0.264) : img ? 0.27 : 0.185) - over, r = ch * (deep ? (img ? ar : 0.46) : 0.27);
-      sh = clamp(((W - l - r - 14) * 9) / 16, 200, Math.max(200, H * 0.7)); sw = Math.max(200, Math.min((sh * 16) / 9, W - l - r - 8));
+      sh = clamp(((W - l - r - 14) * 9) / 16, 200, Math.max(200, H * (deep ? 0.55 : 0.7))); sw = Math.max(200, Math.min((sh * 16) / 9, W - l - r - 8));
       const free = W - l - r - sw;
-      x = free * 0.5; cx = x + sw + l + (deep ? 0 : free * 0.16);
-      wall = y + sh + Math.max(8, H * 0.018);
+      x = free * (deep ? 0.46 : 0.5); cx = x + sw + l + (deep ? Math.max(0, free) * 0.4 : free * 0.16);
+      wall = deep ? Math.max(y + sh + 10, feet - H * 0.085) : y + sh + Math.max(8, H * 0.018);
     }
     const box = { left: `${Math.round(x)}px`, top: `${y}px`, width: `${Math.round(sw)}px`, height: `${Math.round(sh)}px` };
     for (const n of [this.slot, this.screen]) Object.assign(n.style, box);

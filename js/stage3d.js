@@ -5,7 +5,7 @@ import * as T from './vendor/three.js';
 import { Hero, studioEnv } from './hero3d.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI, S = Math.sin, C = Math.cos;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a);
+const mixv = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a);
 const COL = ['#6A35FF', '#FF2E9A', '#1F6BFF', '#20D6FF', '#FF7A1E', '#FFE3B8', '#FF2A3C', '#18E0A0'].map((c) => new T.Color(c));
 const CUES = [[0, 1], [2, 3], [4, 6], [0, 3], [1, 4], [7, 2]], CUE = 8.5;
 const EZ = 11, K = 0.87; // ระยะกล้องถึงผนังจอ และสัดส่วนความลึกที่ตัวละครยืน
@@ -96,12 +96,14 @@ export class Stage3D {
       void main(){vec3 c=wall(p);vec2 g=abs(fract(p*${(1 / (s * 3.2)).toFixed(2)})-.5);c*=.62+.75*smoothstep(.5,.2,max(g.x,g.y));
       vec2 m=abs(fract(p/${(s * clamp(W / 13, 46, 90)).toFixed(3)})-.5);c*=.55+.45*smoothstep(.5,.488,max(m.x,m.y));
       vec2 lo=p-vid.xy,hi=vid.zw-p;float d=min(min(lo.x,lo.y),min(hi.x,hi.y));
-      if(d>0.){c=solid>.5?vec3(0.):c*.34;}else{c*=smoothstep(-.3,-.07,d)*.75+.25;c+=mix(A,vec3(1.),.35)*smoothstep(.05,.015,abs(d+.05))*(.16+.2*k);}
+      if(d>0.){c=solid>.5?vec3(0.):c*.34;}else{c*=1.-.55*smoothstep(-.5,-.12,d);c+=mix(A,vec3(1.),.35)*smoothstep(.05,.015,abs(d+.13))*(.2+.3*k);}
       gl_FragColor=vec4(c*1.15,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
     add(new T.PlaneGeometry(w * 1.02, wh), this.wallM, 0, y0 + wh / 2, 0);
+    // จอแขวน: กรอบโลหะกับขายึดขึ้นคานบน
+    { const x0 = u.vid.value.x, y1 = u.vid.value.y, x2 = u.vid.value.z, y3 = u.vid.value.w, b = 0.1, z = 0.02; for (const [w_, h_, a, c] of [[x2 - x0 + b * 2, b, (x0 + x2) / 2, y1 - b / 2], [x2 - x0 + b * 2, b, (x0 + x2) / 2, y3 + b / 2], [b, y3 - y1, x0 - b / 2, (y1 + y3) / 2], [b, y3 - y1, x2 + b / 2, (y1 + y3) / 2]]) add(new T.BoxGeometry(w_, h_, 0.12), dark, a, c, z); for (const q of [0.12, 0.5, 0.88]) add(new T.BoxGeometry(0.05, Math.max(0.05, top - y3), 0.05), steel, mixv(x0, x2, q), (top + y3) / 2, 0.06); }
     // พื้นเวทีมันวาว สะท้อนผนังจอจริงด้วยการยิงรังสีใน shader
     const zEdge = (this.zEdge = this.zFloor(Math.min(H - 6, feet + (H - feet) * 0.55)));
     const floor = add(new T.PlaneGeometry(w * 2.2, zEdge + 0.02), new T.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
@@ -192,12 +194,13 @@ export class Stage3D {
     this.puffs = Array.from({ length: 44 }, () => { const m = new T.SpriteMaterial({ map: this.softT2, transparent: true, depthWrite: false, opacity: 0, color: '#DCE4FF' }), o = new T.Sprite(m); o.visible = false; o.renderOrder = 5; this.s.add(o); return { o, m, life: 0, v: V(0, 0, 0) }; }); this.puI = 0;
     this.jets = []; this.fl = 0;
   }
-  sides() { const { W, tall, x, sw } = this.g; return tall ? [W * 0.09, W * 0.91] : [Math.max(14, x * 0.55), Math.min(W - 12, x + sw + (W - x - sw) * 0.94)]; }
+  /** ตำแหน่งยิงเอฟเฟกต์: ชิดสองข้างจอวิดีโอ ให้เห็นเต็ม ไม่ถูกจอบัง */
+  sides() { const { W, tall, x, sw } = this.g; return tall ? [Math.max(10, x * 0.5), Math.min(W - 10, W - x * 0.5)] : [Math.max(14, x * 0.62), x + sw + Math.max(10, x * 0.3)]; }
   /** เอฟเฟกต์: fire พลุ, smoke ควัน, paper คอนเฟตติ */
   fx(k) {
     if (!this.g) return;
     if (k === 'smoke') for (const px of this.sides()) this.jets.push({ k, x: this.px(px, 1), z: 1, t: 0, d: 0.9 });
-    if (k === 'fire') { const { W } = this.g, xs = this.g.tall ? [0.08, 0.26, 0.74, 0.92] : [0.03, 0.97]; for (const q of this.g.tall ? xs : [...this.sides().map((p) => p / W), ...xs]) this.jets.push({ k, x: this.px(W * q, 0.8), z: 0.8, t: 0, d: 1.7 }); this.fl = 1; }
+    if (k === 'fire') { const { W } = this.g, xs = this.g.tall ? [0.2, 0.8] : [0.03, 0.97]; for (const q of [...this.sides().map((p) => p / W), ...xs]) this.jets.push({ k, x: this.px(W * q, 0.8), z: 0.8, t: 0, d: 1.7 }); this.fl = 1; }
     if (k === 'paper') { this.paper.visible = true; const { W, H } = this.g; this.pp.forEach((o, i) => { const e = i % 2 ? 1 : -1, z = rand(0.6, 3.4); o.on = true; o.p.set(this.px(e < 0 ? 0 : W, z), this.yAt(H * 0.75, z), z); o.v.set(-e * rand(0.4, 1) * W * this.sc * 0.62, rand(4.2, 8.5), rand(-0.3, 0.5)); o.r.set(rand(0, 6), rand(0, 6), rand(0, 6)); o.w.set(rand(-9, 9), rand(-9, 9), rand(-6, 6)); }); }
     if (k === 'cheer') this.jumpT = this.t;
   }
