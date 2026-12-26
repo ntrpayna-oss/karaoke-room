@@ -2,13 +2,12 @@
 import * as engine from './audio-engine.js';
 import { songs, settings, setSetting, updateSong, addFileSong, attachAudio, hasAudio } from './store.js';
 import { storageEstimate, requestPersistence } from './database.js';
-import { readTags, nameFromFile, baseName } from './tags.js';
-import { parseLrc, decodeText } from './lrc-parser.js';
+import { readTags, nameFromFile } from './tags.js';
 import { player } from './player.js';
 import { $, $$, esc, register, toast, openDialog, pickFiles, slider, paintRange, errorText, userError } from './ui.js';
 import { icon } from './icons.js';
 
-const AUDIO = /\.(mp3|wav|m4a|mp4|ogg|oga|opus|aac|flac|webm)$/i, LYRIC = /\.(lrc|txt)$/i;
+const AUDIO = /\.(mp3|wav|m4a|mp4|ogg|oga|opus|aac|flac|webm)$/i;
 
 /** ลายนิ้วมือไฟล์: ขนาด + แฮชต้น/กลาง/ท้าย ใช้ตรวจไฟล์ซ้ำ */
 async function fingerprint(file) {
@@ -41,11 +40,11 @@ async function smallCover(blob) {
 let busy = false;
 export async function importFiles(files) {
   if (busy || !files.length) return;
-  const audio = files.filter((f) => AUDIO.test(f.name) || /^audio\//.test(f.type)), lyrics = files.filter((f) => LYRIC.test(f.name) && !audio.includes(f));
-  if (!audio.length && !lyrics.length) return toast('เลือกไฟล์เพลง เช่น MP3, M4A หรือ WAV', 'error');
+  const audio = files.filter((f) => AUDIO.test(f.name) || /^audio\//.test(f.type));
+  if (!audio.length) return toast('เลือกไฟล์เพลง เช่น MP3, M4A หรือ WAV', 'error');
   busy = true;
   const added = [], bad = [];
-  let again = 0, back = 0, matched = 0;
+  let again = 0, back = 0;
   const d = openDialog({ title: 'กำลังเพิ่มไฟล์เพลง', cls: 'small', dismissable: false, body: `<p id="imp-n" class="ellipsis"></p><progress max="${audio.length || 1}" value="0"></progress>` });
   try {
     requestPersistence();
@@ -63,20 +62,11 @@ export async function importFiles(files) {
         added.push(await addFileSong({ title: t.title || n.title, artist: t.artist || n.artist || '', duration, thumbnail, fingerprint: fp, fileName: f.name }, f));
       } catch (e) { bad.push([f.name, errorText(e)]); if (e.code === 'quota') break; } finally { $('progress', d).value = i + 1; }
     }
-    for (const f of lyrics) {
-      try {
-        const r = parseLrc(decodeText(await f.arrayBuffer())), key = baseName(f.name).toLowerCase();
-        const hit = [...songs.values()].filter((s) => s.kind === 'file' && baseName(s.fileName).toLowerCase() === key);
-        if (!hit.length) { bad.push([f.name, 'ไม่มีเพลงที่ชื่อไฟล์ตรงกัน เพิ่มเองได้ที่ปุ่มดินสอในห้องร้อง']); continue; }
-        if (!r.lines.some((l) => l.text)) { bad.push([f.name, 'ไม่พบเนื้อเพลงในไฟล์']); continue; }
-        for (const s of hit) { await updateSong(s.id, { lyrics: r.lines, lyricsType: 'lrc' }); matched++; }
-      } catch (e) { bad.push([f.name, errorText(e)]); }
-    }
   } finally { busy = false; d.close(); }
-  const msg = [added.length && `เพิ่ม ${added.length} เพลง`, back && `คืนไฟล์ให้ ${back} เพลง`, matched && `ใส่เนื้อเพลง ${matched} เพลง`, again && `มีอยู่แล้ว ${again} เพลง`].filter(Boolean).join(', ');
+  const msg = [added.length && `เพิ่ม ${added.length} เพลง`, back && `คืนไฟล์ให้ ${back} เพลง`, again && `มีอยู่แล้ว ${again} เพลง`].filter(Boolean).join(', ');
   if (bad.length) {
     openDialog({ title: 'บางไฟล์เพิ่มไม่ได้', cls: 'small', body: `${msg ? `<p>${msg}</p>` : ''}<ul class="issues">${bad.map(([a, b]) => `<li><b>${esc(a)}</b><small>${esc(b)}</small></li>`).join('')}</ul>`, footer: '<button class="btn primary" data-action="dialog-close">ตกลง</button>' });
-  } else if (msg) toast(msg, added.length || back || matched ? 'ok' : 'info');
+  } else if (msg) toast(msg, added.length || back ? 'ok' : 'info');
   if (added.length === 1 && !bad.length) { location.hash = '#/karaoke'; await player.playNow(added[0].id); } else if (added.length) location.hash = '#/library';
 }
 
@@ -104,7 +94,7 @@ const show = (el, t) => { paintRange(el); el.parentElement.querySelector('output
 
 register({
   'file-add': async (el) => {
-    const f = await pickFiles({ multiple: true, accept: 'audio/*,.mp3,.wav,.m4a,.mp4,.ogg,.aac,.opus,.flac,.lrc,.txt' });
+    const f = await pickFiles({ multiple: true, accept: 'audio/*,.mp3,.wav,.m4a,.mp4,.ogg,.aac,.opus,.flac' });
     if (!f.length) return;
     el.closest('dialog')?.close();
     await importFiles(f);

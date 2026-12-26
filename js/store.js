@@ -5,13 +5,9 @@ import { emit } from './events.js';
 export const songs = new Map();
 export const playlists = new Map();
 
-export const LYRIC_COLORS = { white: '#FFFFFF', violet: '#D8B4FE', gold: '#FFD88A', mint: '#9CF0CB', rose: '#FFB3CB' };
 export const DEFAULTS = {
   theme: 'midnight', // midnight | oled | ruby
-  lyricsSize: 1,
-  lyricsColor: 'white',
-  lyricsOffset: 0,
-  layout: 'stage', // stage | video | lyrics
+  layout: 'stage', // stage | video
   avatar: { kind: 'drawn', skin: '#F2C6A0', hair: 'side', hairColor: '#1B1620', top: 'jacket', topColor: '#7440E8', pantsColor: '#1A1D30', glasses: false, image: '' },
   volume: 80,
   mix: { bass: 0, mid: 0, treble: 0, echo: 0, reverb: 0 },
@@ -31,10 +27,7 @@ export function cleanSettings(v = {}) {
   const one = (...o) => (x) => o.includes(x);
   return {
     theme: pick('theme', one('midnight', 'oled', 'ruby')),
-    lyricsSize: pick('lyricsSize', range(0.7, 1.5)),
-    lyricsColor: pick('lyricsColor', one(...Object.keys(LYRIC_COLORS))),
-    lyricsOffset: pick('lyricsOffset', range(-10, 10)),
-    layout: pick('layout', one('stage', 'video', 'lyrics')),
+    layout: pick('layout', one('stage', 'video')),
     avatar: cleanAvatar(v?.avatar),
     mix: Object.fromEntries(Object.keys(DEFAULTS.mix).map((k) => { const n = v?.mix?.[k], fx = k === 'echo' || k === 'reverb'; return [k, Number.isFinite(n) && n >= (fx ? 0 : -12) && n <= (fx ? 1 : 12) ? n : 0]; })),
     volume: pick('volume', range(0, 100)),

@@ -1,10 +1,9 @@
-// ห้องคาราโอเกะ: โหมดวิดีโอ / โหมดเนื้อเพลง, แถบควบคุม, คิว, เต็มจอ, แถบเล่นย่อ, คีย์ลัด
+// ห้องคาราโอเกะ: เวทีคอนเสิร์ต / โหมดวิดีโอ, แถบควบคุม, คิว, เต็มจอ, แถบเล่นย่อ, คีย์ลัด
 import { player } from './player.js';
 import { yt, ERROR_TEXT, watchSlot, place } from './youtube-player.js';
-import { LyricsView, lyricsState, offsetOf } from './lyrics-engine.js';
-import { settings, setSetting, songs, updateSong, LYRIC_COLORS } from './store.js';
+import { settings, setSetting, songs } from './store.js';
 import { on, emit } from './events.js';
-import { $, $$, esc, time, cover, register, toast, openDialog, sortable, empty, slider, paintRange } from './ui.js';
+import { $, esc, time, cover, register, toast, openDialog, sortable, empty, paintRange } from './ui.js';
 import { icon } from './icons.js';
 import { orderKeys } from './playlist.js';
 import { ConcertStage } from './concert-stage.js';
@@ -34,7 +33,7 @@ class Room {
     };
     const { video, stage, title } = this.parts(), s = rel(stage);
     if (W < 720 || !video) {
-      // จอแคบหรือโหมดเนื้อเพลง: กรอบไฟซ้อนรอบเนื้อเพลง ไม่ตัดผ่านตัวหนังสือ
+      // จอแคบหรือไม่มีวิดีโอ: กรอบไฟซ้อนรอบห้อง
       [0, 9, 20].forEach((d, i) => neon([s[0] + 6 + d, s[1] + 8 + d, s[2] - 6 - d, s[3] - 4 - d], i % 2 ? led2 : led, 0.85 - i * 0.28, 0.75, 22 - i * 5));
       return;
     }
@@ -45,7 +44,7 @@ class Room {
     for (const [i, j] of [[0, 1], [2, 1], [0, 3], [2, 3]]) { c.moveTo(from[i], from[j]); c.lineTo(to[i], to[j]); }
     c.stroke();
     [0, 0.24, 0.52, 0.86].forEach((k, i) => neon(from.map((x, n) => x + (to[n] - x) * k), i % 2 ? led2 : led, 1 - i * 0.17, 0.7 + k * 0.6, 14 + k * 16));
-    // จางเส้นไฟหลังตัวหนังสือ ให้อ่านชื่อเพลงและเนื้อเพลงได้ชัด
+    // จางเส้นไฟหลังตัวหนังสือ ให้อ่านชื่อเพลงได้ชัด
     c.globalCompositeOperation = 'destination-out';
     const fade = ([x0, y0, x1, y1], soft) => { // วงรีขอบนุ่ม ไม่เห็นรอยตัด
       c.save();
@@ -69,47 +68,37 @@ export const karaokeView = {
   title: () => 'ห้องคาราโอเกะ',
   render(root) {
     root.innerHTML = `<div class="ktv"><canvas class="ktv-room" aria-hidden="true"></canvas>
-      <div class="scene"><canvas aria-hidden="true"></canvas><button class="singer" aria-label="ตัวละครของฉัน แตะให้ทำท่า"><div></div></button><p class="led" hidden></p></div>
+      <div class="scene"><canvas aria-hidden="true"></canvas><button class="singer" aria-label="ตัวละครของฉัน แตะให้ทำท่า"><div></div></button><canvas class="front" aria-hidden="true"></canvas><p class="led" hidden></p></div>
       <header class="ktv-head"><div class="ktv-title"></div><button class="btn small av-btn" data-action="av-open">${icon('user')}ตัวละคร</button><button class="icon-btn fav" data-action="song-fav" id="k-fav"></button></header>
       <div class="yt-slot" id="k-slot" aria-label="วิดีโอ YouTube"></div>
       <div class="ktv-up" id="k-up"></div>
-      <div class="ktv-stage"><div class="ktv-issue" id="k-issue" role="alert" hidden></div><div class="lyrics" id="lyrics" tabindex="0" aria-label="เนื้อเพลง"></div><div class="ktv-note" id="k-note"></div></div>
+      <div class="ktv-stage"><div class="ktv-issue" id="k-issue" role="alert" hidden></div><div class="ktv-note" id="k-note"></div></div>
       <footer class="ktv-deck">
         <div class="seek"><span id="k-now">0:00</span><input type="range" id="k-seek" min="0" max="1000" value="0" data-input="seek-drag" data-change="seek-commit" aria-label="ตำแหน่งวิดีโอ"><span id="k-end">0:00</span></div>
         <div class="keys">${btn('shuffle', 'shuffle', 'สุ่มเพลง', 'id="k-shuffle"')}${btn('prev', 'prev', 'เพลงก่อนหน้า')}<button class="round big" data-action="play-toggle" id="k-play"></button>${btn('next', 'next', 'เพลงถัดไป')}${btn('repeat', 'repeat', 'เล่นซ้ำ', 'id="k-repeat"')}</div>
         <div class="deck-tools"><label class="vol">${icon('volume')}<input type="range" id="k-vol" min="0" max="100" value="${settings.volume}" style="--v:${settings.volume}%" data-input="volume" data-change="volume-save" aria-label="ระดับเสียง"></label>
-        ${btn('queue', 'queue', 'คิวเพลง')}${btn('k-layout', 'layout', '', 'id="k-layout"')}<button class="btn small mix-btn" data-action="k-mixer" id="k-mixer" hidden>${icon('studio')}ปรับเสียง</button>${btn('lyrics-edit', 'edit', 'แก้ไขเนื้อเพลง', 'id="k-edit"')}${btn('k-display', 'text', 'ขนาด สี และเวลาเนื้อเพลง', 'id="k-display"')}${btn('fullscreen', 'fullscreen', 'เต็มจอ', 'id="k-full"')}</div>
+        ${btn('queue', 'queue', 'คิวเพลง')}${btn('k-layout', 'layout', '', 'id="k-layout"')}<button class="btn small mix-btn" data-action="k-mixer" id="k-mixer" hidden>${icon('studio')}ปรับเสียง</button>${btn('fullscreen', 'fullscreen', 'เต็มจอ', 'id="k-full"')}</div>
       </footer></div>`;
     const ktv = root.firstChild, slot = $('#k-slot', root), note = $('#k-note', root), seekEl = $('#k-seek', root);
-    const room = new Room($('.ktv-room', root), () => ({ stage: $('.ktv-stage', root), title: $('.ktv-title h1', root) ?? $('.ktv-title', root), video: settings.layout === 'video' && slot.offsetWidth ? slot : null }));
-    const ly = new LyricsView($('#lyrics', root), () => offsetOf(player.id));
-    let shown;
-    const concert = new ConcertStage(ktv, { scene: $('.scene', root), slot, lyrics: $('.ktv-stage', root), led: $('.led', root) });
+    const room = new Room($('.ktv-room', root), () => ({ stage: ktv, title: $('.ktv-title h1', root) ?? $('.ktv-title', root), video: settings.layout === 'video' && slot.offsetWidth ? slot : null }));
+    const concert = new ConcertStage(ktv, { scene: $('.scene', root), slot, screen: $('.ktv-stage', root), led: $('.led', root) });
 
     const paintSong = () => {
       const s = player.song;
       ktv.classList.toggle('no-song', !s);
       const file = s?.kind === 'file';
       $('#k-mixer', root).hidden = !file;
+      $('#k-layout', root).hidden = file; // เพลงจากไฟล์ไม่มีวิดีโอ อยู่บนเวทีเสมอ
       paintLayout();
       $('.ktv-title', root).innerHTML = s ? `<h1>${esc(s.title)}</h1><p>${esc(s.artist || 'ไม่ระบุนักร้อง')}</p>` : `<h1>${this.title()}</h1>`;
-      for (const id of ['k-edit', 'k-display', 'k-seek', 'k-layout']) $('#' + id, root).disabled = !s;
+      for (const id of ['k-seek', 'k-layout']) $('#' + id, root).disabled = !s;
       const fav = $('#k-fav', root);
       fav.hidden = !s;
-      if (s) { fav.dataset.id = $('#k-edit', root).dataset.id = s.id; fav.innerHTML = icon(s.favorite ? 'heartOn' : 'heart'); fav.setAttribute('aria-pressed', s.favorite); fav.setAttribute('aria-label', 'เพลงโปรด'); }
-      paintLyrics(); paintUp(); paintState(); room.draw();
-    };
-    const paintLyrics = () => {
-      const s = player.song, key = s ? s.id + JSON.stringify(s.lyrics) : '';
-      if (key === shown) return;
-      shown = key;
-      ly.setLines(s?.lyrics ?? []);
-      const st = lyricsState(s?.lyrics);
-      note.className = `ktv-note${st === 'partial' || st === 'untimed' ? ' bar' : ''}`;
+      if (s) { fav.dataset.id = s.id; fav.innerHTML = icon(s.favorite ? 'heartOn' : 'heart'); fav.setAttribute('aria-pressed', s.favorite); fav.setAttribute('aria-label', 'เพลงโปรด'); }
       note.innerHTML = !s
-        ? empty('karaoke', 'เลือกเพลงก่อนเริ่มร้อง', 'วิดีโอและเนื้อร้องจะขึ้นในห้องนี้', '<div class="row wrap center"><a class="btn primary" href="#/library">ไปที่คลังเพลง</a><button class="btn" data-action="add-open">เพิ่มลิงก์ YouTube</button></div>')
-        : st === 'none' ? empty('lyrics', 'เพลงนี้ยังไม่มีเนื้อเพลง', 'นำเข้าไฟล์ LRC หรือพิมพ์เองแล้วแตะจับเวลาตามวิดีโอ', `<button class="btn primary" data-action="lyrics-edit" data-id="${s.id}">เพิ่มเนื้อเพลง</button>`)
-          : st !== 'synced' ? `<span>${st === 'partial' ? 'ยังตั้งเวลาไม่ครบ' : 'เนื้อเพลงนี้ยังไม่มีเวลา'} เลื่อนอ่านเองได้</span><button class="btn small" data-action="lyrics-edit" data-id="${s.id}">จับเวลา</button>` : '';
+        ? empty('karaoke', 'เลือกเพลงก่อนเริ่มร้อง', 'คลิปคาราโอเกะจะขึ้นบนจอใหญ่ของเวที', '<div class="row wrap center"><a class="btn primary" href="#/library">ไปที่คลังเพลง</a><button class="btn" data-action="add-open">เพิ่มลิงก์ YouTube</button></div>')
+        : file ? `<div class="on-screen">${cover(s)}<b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div>` : '';
+      paintUp(); paintState(); room.draw();
     };
     const paintUp = () => {
       const n = player.queue.slice(player.index + 1, player.index + 4).map((id) => songs.get(id)).filter(Boolean);
@@ -131,10 +120,12 @@ export const karaokeView = {
     const paintIssue = () => {
       const n = $('#k-issue', root), s = player.song;
       const code = s && (yt.error ?? (yt.blocked ? 'blocked' : null));
-      if (n.dataset.code === `${code}${s?.id}`) return;
-      n.dataset.code = `${code}${s?.id}`;
+      const key = `${code}${s?.id}${ktv.dataset.layout}`, stage = ktv.dataset.layout === 'stage';
+      if (n.dataset.code === key) return;
+      n.dataset.code = key;
+      concert.say(stage && code === 'blocked' && s.kind !== 'file' ? 'แตะปุ่มเล่นบนวิดีโอหนึ่งครั้ง' : '');
       n.hidden = !code;
-      ktv.classList.toggle('no-video', s?.kind === 'file' || ['referrer', 'offline', 'network'].includes(code)); room.draw(); // ไม่มีวิดีโอให้แสดง คืนพื้นที่ให้เนื้อเพลง
+      ktv.classList.toggle('no-video', s?.kind === 'file' || ['referrer', 'offline', 'network'].includes(code) || (stage && ['removed', 'embed', 'invalid', 'html5'].includes(code))); room.draw(); // ไม่มีวิดีโอให้แสดง ใช้จอบอกสาเหตุแทน
       if (!code) return;
       const [t, d] = ERROR_TEXT[code] ?? ['เบราว์เซอร์ยังไม่ให้เล่นอัตโนมัติ', s?.kind === 'file' ? 'แตะปุ่มเล่นหนึ่งครั้ง' : 'แตะปุ่มเล่นบนวิดีโอหนึ่งครั้ง'];
       const video = ['removed', 'embed', 'invalid'].includes(code);
@@ -152,28 +143,27 @@ export const karaokeView = {
       const mode = layoutNow(), next = nextLayout();
       ktv.dataset.layout = mode;
       const b = $('#k-layout', root);
-      b.innerHTML = icon({ stage: 'stage', video: 'layout', lyrics: 'layoutLyrics' }[next]);
-      const label = { stage: 'สลับเป็นเวทีคอนเสิร์ต', video: 'สลับเป็นโหมดวิดีโอ', lyrics: 'สลับเป็นโหมดเนื้อเพลง' }[next];
+      b.innerHTML = icon({ stage: 'stage', video: 'layout' }[next]);
+      const label = { stage: 'สลับเป็นเวทีคอนเสิร์ต', video: 'สลับเป็นโหมดวิดีโอ' }[next];
       concert.enable(mode === 'stage');
       b.setAttribute('aria-label', label); b.title = label;
-      place(); room.draw(); ly.center(false);
+      place(); room.draw();
     };
     const paintFull = () => { const f = isFull(), b = $('#k-full', root); b.innerHTML = icon(f ? 'exitFull' : 'fullscreen'); b.setAttribute('aria-label', f ? 'ออกจากเต็มจอ' : 'เต็มจอ'); };
     paintSong(); paintFull();
     const offs = [
       watchSlot(slot, ktv), on('player:song', paintSong), on('player:state', paintState), on('player:time', paintTime), on('player:queue', paintUp),
       on('songs', (e) => { if (!e?.id || e.id === player.id) paintSong(); else paintUp(); }),
-      on('layout', paintLayout), on('fullscreen', paintFull), on('theme', () => room.draw()),
+      on('layout', () => { paintLayout(); paintIssue(); }), on('fullscreen', paintFull), on('theme', () => room.draw()),
       on('volume', () => { const v = $('#k-vol', root); v.value = settings.volume; paintRange(v); }),
     ];
     player.prepare();
-    return () => { offs.forEach((f) => f()); room.destroy(); ly.destroy(); concert.destroy(); };
+    return () => { offs.forEach((f) => f()); room.destroy(); concert.destroy(); };
   },
 };
 
-/** เพลงจากไฟล์ไม่มีวิดีโอ โหมดวิดีโอ/เนื้อเพลงจึงเป็นจอเนื้อเพลงใหญ่เหมือนกัน */
-const layoutNow = () => (settings.layout === 'stage' || player.song?.kind !== 'file' ? settings.layout : 'audio');
-const nextLayout = () => (player.song?.kind === 'file' ? (settings.layout === 'stage' ? 'lyrics' : 'stage') : { stage: 'video', video: 'lyrics', lyrics: 'stage' }[settings.layout]);
+const layoutNow = () => (player.song?.kind === 'file' ? 'stage' : settings.layout);
+const nextLayout = () => (settings.layout === 'stage' ? 'video' : 'stage');
 
 // ---------- เต็มจอ ----------
 const isFull = () => !!document.fullscreenElement || document.body.classList.contains('immersive');
@@ -230,18 +220,6 @@ function openQueue() {
   paint();
 }
 
-// ---------- การแสดงเนื้อเพลง ----------
-const COLOR_NAMES = { white: 'ขาว', violet: 'ม่วง', gold: 'ทอง', mint: 'มิ้นต์', rose: 'ชมพู' };
-const signed = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} วิ`;
-export const lookHTML = () => `${slider({ id: 'ly-size', label: 'ขนาดตัวอักษร', min: 0.7, max: 1.5, step: 0.05, value: settings.lyricsSize, fmt: (v) => `${Math.round(v * 100)}%`, input: 'lyrics-size' })}
-  <div class="set-row"><span>สีเนื้อเพลง</span><div class="swatches" role="group" aria-label="สีเนื้อเพลง">${Object.entries(LYRIC_COLORS).map(([k, c]) => `<button data-action="lyrics-color" data-v="${k}" aria-pressed="${settings.lyricsColor === k}" aria-label="${COLOR_NAMES[k]}" title="${COLOR_NAMES[k]}" style="--c:${c}"></button>`).join('')}</div></div>`;
-const offsetHTML = () => `<div class="stepper"><span>เวลาเนื้อเพลงของเพลงนี้<small>+ ขึ้นช้าลง, − ขึ้นเร็วขึ้น แอปจำค่าแยกแต่ละเพลง</small></span><button class="icon-btn" data-action="offset-step" data-by="-0.1" aria-label="เร็วขึ้น 0.1 วินาที">${icon('down')}</button><output>${signed(player.song?.lyricsOffset ?? 0)}</output><button class="icon-btn" data-action="offset-step" data-by="0.1" aria-label="ช้าลง 0.1 วินาที">${icon('up')}</button><button class="btn small" data-action="offset-step" data-by="0">รีเซ็ต</button></div>`;
-export function applyLook() {
-  const s = document.documentElement.style;
-  s.setProperty('--ly', settings.lyricsSize);
-  s.setProperty('--ly-color', LYRIC_COLORS[settings.lyricsColor]);
-}
-
 register({
   'play-toggle': () => player.toggle(),
   retry: () => player.reload(),
@@ -256,15 +234,6 @@ register({
   'volume-save': (el) => player.setVolume(+el.value),
   fullscreen: toggleFullscreen,
   'k-layout': async () => { await setSetting('layout', nextLayout()); emit('layout'); },
-  'k-display': () => openDialog({ title: 'การแสดงเนื้อเพลง', cls: 'small glass', body: `<div class="live-offset">${offsetHTML()}</div>${lookHTML()}` }),
-  'offset-step': async (el) => {
-    const s = player.song, by = +el.dataset.by;
-    if (!s) return;
-    await updateSong(s.id, { lyricsOffset: by ? Math.round((s.lyricsOffset + by) * 10) / 10 : 0 }, { quiet: true });
-    for (const n of $$('.live-offset')) n.innerHTML = offsetHTML();
-  },
-  'lyrics-size': async (el) => { paintRange(el); el.parentElement.querySelector('output').textContent = `${Math.round(el.value * 100)}%`; settings.lyricsSize = +el.value; applyLook(); await setSetting('lyricsSize', +el.value); },
-  'lyrics-color': async (el) => { await setSetting('lyricsColor', el.dataset.v); applyLook(); for (const n of $$('.swatches button')) n.setAttribute('aria-pressed', n.dataset.v === el.dataset.v); },
   queue: openQueue,
   'queue-jump': (el) => player.jump(+el.dataset.i),
   'queue-remove': (el) => player.removeAt(+el.dataset.i),
@@ -273,7 +242,7 @@ register({
 });
 
 // ---------- คีย์ลัด ----------
-export const SHORTCUTS = [['Space', 'เล่น / พัก'], ['← →', 'ถอย / ข้าม 5 วินาที'], ['↑ ↓', 'เสียงดังขึ้น / เบาลง (ในห้องร้อง)'], ['N / P', 'เพลงถัดไป / ก่อนหน้า'], ['L', 'สลับเวที / วิดีโอ / เนื้อเพลง'], ['F', 'เต็มจอ'], ['/', 'ค้นหาเพลง']];
+export const SHORTCUTS = [['Space', 'เล่น / พัก'], ['← →', 'ถอย / ข้าม 5 วินาที'], ['↑ ↓', 'เสียงดังขึ้น / เบาลง (ในห้องร้อง)'], ['N / P', 'เพลงถัดไป / ก่อนหน้า'], ['L', 'สลับเวที / วิดีโอ'], ['F', 'เต็มจอ'], ['/', 'ค้นหาเพลง']];
 export function installKeyboard() {
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
@@ -286,7 +255,7 @@ export function installKeyboard() {
       ArrowUp: () => { if (range || !room) return false; player.setVolume(settings.volume + 5); },
       ArrowDown: () => { if (range || !room) return false; player.setVolume(settings.volume - 5); },
       KeyN: () => player.next(), KeyP: () => player.prev(), KeyF: toggleFullscreen,
-      KeyL: () => { if (!room) return false; $('#k-layout')?.click(); },
+      KeyL: () => { if (!room || player.song.kind === 'file') return false; $('#k-layout')?.click(); },
       Slash: () => { if ($('.search input')) $('.search input').focus(); else location.hash = '#/library'; },
     };
     if (!map[k] || (e.repeat && !k.startsWith('Arrow'))) return;

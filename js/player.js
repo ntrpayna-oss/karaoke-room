@@ -124,15 +124,6 @@ class Player {
     return this.jump(this.queue.indexOf(id));
   }
   jump(i) { this.index = i; return this.#load(true); }
-  /** ให้เพลงนี้เป็นเพลงปัจจุบันโดยไม่ทิ้งคิวเดิม (ใช้ในหน้าแก้เนื้อเพลง) */
-  async focus(id) {
-    if (this.id === id) { if (yt.loadedId() !== this.song.videoId) await this.#load(false); return; }
-    const i = this.queue.indexOf(id);
-    if (i >= 0) this.index = i;
-    else { this.queue.splice(++this.index, 0, id); this.original?.push(id); }
-    this.#queueChanged();
-    await this.#load(false);
-  }
 
   #ended() {
     if (this.repeat === 'one') { yt.seek(0); return yt.play(); }

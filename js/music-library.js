@@ -1,7 +1,6 @@
 // หน้าแรก, คลังเพลง, เพลงโปรด: ค้นหา เรียง กรองหมวดหมู่ เมนูเพลง
 import { songs, playlists, settings, setSetting, updateSong, deleteSong } from './store.js';
 import { linkForm } from './youtube-import.js';
-import { lyricsState } from './lyrics-engine.js';
 import { player } from './player.js';
 import { on } from './events.js';
 import { $, $$, esc, time, cover, lazyList, register, toast, openDialog, confirmDialog, empty } from './ui.js';
@@ -9,12 +8,10 @@ import { icon } from './icons.js';
 
 const collator = new Intl.Collator('th', { numeric: true, sensitivity: 'base' });
 const ISSUE = { removed: 'วิดีโอถูกลบหรือเป็นส่วนตัว', embed: 'เล่นนอก YouTube ไม่ได้', invalid: 'ลิงก์ไม่ถูกต้อง', html5: 'เล่นไม่ได้บนเครื่องนี้' };
-export const isSynced = (s) => lyricsState(s.lyrics) === 'synced';
 
 // ---------- แถวเพลง ----------
 export const songRow = (s, { list = '', extra = '' } = {}) => `<li class="song${player.id === s.id ? ' current' : ''}" data-song="${s.id}">
   <button class="song-main" data-action="song-play" data-id="${s.id}" data-list="${list}">${cover(s)}<span class="song-text"><b>${esc(s.title)}</b><small${s.issue ? ' class="bad"' : ''}>${s.issue ? ISSUE[s.issue] : esc(s.artist || 'ไม่ระบุนักร้อง')}</small></span></button>
-  ${isSynced(s) ? `<span class="badge" title="มีเนื้อเพลงซิงก์">${icon('lyrics')}<span class="sr">มีเนื้อเพลงซิงก์</span></span>` : ''}
   ${s.duration ? `<span class="song-time">${time(s.duration)}</span>` : ''}
   <button class="icon-btn fav" data-action="song-fav" data-id="${s.id}" aria-pressed="${s.favorite}" aria-label="เพลงโปรด">${icon(s.favorite ? 'heartOn' : 'heart')}</button>
   ${extra || `<button class="icon-btn" data-action="song-menu" data-id="${s.id}" aria-label="ตัวเลือกของ ${esc(s.title)}">${icon('more')}</button>`}</li>`;
@@ -54,10 +51,8 @@ export const libraryView = {
       const cats = categories();
       if (view.filter === 'cat' && !cats.includes(view.category)) { view.filter = 'all'; view.category = ''; }
       const chip = (f, c, n) => `<button class="chip" data-action="lib-filter" data-filter="${f}" data-cat="${esc(c)}" aria-pressed="${view.filter === f && view.category === c}">${esc(n)}</button>`;
-      $('#lib-filters', root).innerHTML = songs.size ? chip('all', '', 'ทั้งหมด') + chip('lyrics', '', 'มีเนื้อเพลงซิงก์') + chip('nolyrics', '', 'ยังไม่มีเนื้อเพลง') + ([...songs.values()].some((s) => s.kind === 'file') ? chip('file', '', 'จากไฟล์') : '') + cats.map((c) => chip('cat', c, c)).join('') : '';
+      $('#lib-filters', root).innerHTML = songs.size ? chip('all', '', 'ทั้งหมด') + ([...songs.values()].some((s) => s.kind === 'file') ? chip('file', '', 'จากไฟล์') : '') + cats.map((c) => chip('cat', c, c)).join('') : '';
       let list = searchSongs(view.q);
-      if (view.filter === 'lyrics') list = list.filter(isSynced);
-      if (view.filter === 'nolyrics') list = list.filter((s) => !s.lyrics.length);
       if (view.filter === 'file') list = list.filter((s) => s.kind === 'file');
       if (view.filter === 'cat') list = list.filter((s) => s.category === view.category);
       if (settings.sort === 'recent') list = list.filter((s) => s.lastPlayed);
@@ -105,7 +100,7 @@ const homeLists = {
 };
 /** เพลงเด่น: เพลงที่ร้องได้ทันที (มีเนื้อซิงก์) ที่ชอบหรือร้องบ่อย ถ้าไม่มีใช้เพลงที่เพิ่งเพิ่ม */
 function featured() {
-  const score = (s) => (s.issue ? -200 : 0) + (isSynced(s) ? 100 : 0) + (s.favorite ? 20 : 0) + Math.min(15, s.playCount) + s.addedAt / 1e13;
+  const score = (s) => (s.issue ? -200 : 0) + (s.favorite ? 20 : 0) + Math.min(15, s.playCount) + s.addedAt / 1e13;
   return [...songs.values()].sort((a, b) => score(b) - score(a))[0];
 }
 /** ภาพห้องร้องแบบทัศนมิติ: กรอบไฟ LED ซ้อนลึกเข้าหาจอ */
@@ -134,8 +129,8 @@ export const homeView = {
       const pl = [...playlists.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8);
       body.innerHTML = `${linkForm('home')}
         <div class="stage-card"><div class="stage-art">${roomSVG()}<div class="stage-screen">${cover(f, 'big')}</div></div>
-        <div class="stage-info"><h2>${esc(f.title)}</h2><p>${esc(f.artist || 'ไม่ระบุนักร้อง')}<br>${isSynced(f) ? 'เนื้อเพลงซิงก์พร้อมร้อง' : f.lyrics.length ? 'มีเนื้อเพลง ยังไม่ได้จับเวลา' : 'ยังไม่มีเนื้อเพลง'}</p>
-        <div class="row wrap"><button class="btn primary" data-action="song-play" data-id="${f.id}" data-list="added">${icon('karaoke')}ร้องเพลงนี้</button>${isSynced(f) ? '' : `<button class="btn" data-action="lyrics-edit" data-id="${f.id}">เพิ่มเนื้อเพลง</button>`}</div></div></div>
+        <div class="stage-info"><h2>${esc(f.title)}</h2><p>${esc(f.artist || 'ไม่ระบุนักร้อง')}</p>
+        <div class="row wrap"><button class="btn primary" data-action="song-play" data-id="${f.id}" data-list="added">${icon('karaoke')}ร้องเพลงนี้</button></div></div></div>
         ${rc.length ? sec('ร้องล่าสุด', `<ul class="tiles">${rc.map((s) => tile(s, 'recent')).join('')}</ul>`) : sec('เพิ่งเพิ่ม', `<ul class="tiles">${homeLists.added().slice(0, 12).map((s) => tile(s, 'added')).join('')}</ul>`, '<a href="#/library">ดูทั้งหมด</a>')}
         ${fv.length ? sec('เพลงโปรด', `<ul class="tiles">${fv.map((s) => tile(s, 'fav')).join('')}</ul>`, '<a href="#/favorites">ดูทั้งหมด</a>') : ''}
         ${sec('เพลย์ลิสต์ของฉัน', pl.length ? `<ul class="tiles">${pl.map((p) => { const ids = p.songIds.filter((i) => songs.has(i)); return `<li class="tile"><a href="#/playlist/${p.id}">${ids.length ? cover(songs.get(ids[0]), 'big stack') : `<span class="cover big blank">${icon('playlist')}</span>`}<b>${esc(p.name)}</b><small>${ids.length} เพลง</small></a></li>`; }).join('')}</ul>` : '<p class="hint">รวมเพลงที่อยากร้องต่อกันไว้เป็นชุด</p>', pl.length ? '<a href="#/playlist">ดูทั้งหมด</a>' : '<button class="link" data-action="playlist-new">สร้างเพลย์ลิสต์</button>')}
@@ -170,8 +165,8 @@ function songMenu(id) {
   const it = (a, ic, t) => `<button class="menu-item" data-action="${a}" data-id="${id}">${icon(ic)}<span>${t}</span></button>`;
   openDialog({
     title: s.title, cls: 'small',
-    body: `<div class="menu">${it('song-next', 'next', 'ร้องเป็นเพลงถัดไป')}${it('song-queue', 'queue', 'ต่อท้ายคิว')}${it('playlist-add', 'playlist', 'เพิ่มลงเพลย์ลิสต์')}${it('lyrics-edit', 'lyrics', s.lyrics.length ? 'แก้ไขเนื้อเพลง' : 'เพิ่มเนื้อเพลง')}${it('song-edit', 'edit', 'แก้ไขข้อมูลเพลง')}${s.kind === 'file' ? '' : `<a class="menu-item" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('external')}<span>เปิดใน YouTube</span></a>`}${it('song-delete', 'trash', 'ลบออกจากคลัง')}</div>
-    <p class="hint">${[s.category, s.lyricsType === 'lrc' ? 'เนื้อเพลงจากไฟล์ LRC' : s.lyricsType === 'manual' ? 'เนื้อเพลงพิมพ์เอง' : '', `ร้องแล้ว ${s.playCount} ครั้ง`].filter(Boolean).map(esc).join(', ')}</p>`,
+    body: `<div class="menu">${it('song-next', 'next', 'ร้องเป็นเพลงถัดไป')}${it('song-queue', 'queue', 'ต่อท้ายคิว')}${it('playlist-add', 'playlist', 'เพิ่มลงเพลย์ลิสต์')}${it('song-edit', 'edit', 'แก้ไขข้อมูลเพลง')}${s.kind === 'file' ? '' : `<a class="menu-item" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('external')}<span>เปิดใน YouTube</span></a>`}${it('song-delete', 'trash', 'ลบออกจากคลัง')}</div>
+    <p class="hint">${[s.category, `ร้องแล้ว ${s.playCount} ครั้ง`].filter(Boolean).map(esc).join(', ')}</p>`,
   });
 }
 const shut = (el) => el.closest('dialog')?.close();
@@ -196,7 +191,7 @@ register({
   'song-delete': async (el) => {
     shut(el);
     const s = songs.get(el.dataset.id);
-    if (!await confirmDialog({ title: 'ลบเพลงนี้?', text: `“${s.title}” พร้อมเนื้อเพลงจะถูกลบออกจากคลังและเพลย์ลิสต์ ${s.kind === 'file' ? 'ไฟล์ต้นฉบับในเครื่อง' : 'วิดีโอบน YouTube '}ไม่ถูกแตะต้อง`, ok: 'ลบเพลง', danger: true })) return;
+    if (!await confirmDialog({ title: 'ลบเพลงนี้?', text: `“${s.title}” จะถูกลบออกจากคลังและเพลย์ลิสต์ ${s.kind === 'file' ? 'ไฟล์ต้นฉบับในเครื่อง' : 'วิดีโอบน YouTube '}ไม่ถูกแตะต้อง`, ok: 'ลบเพลง', danger: true })) return;
     await deleteSong(s.id);
     toast('ลบเพลงแล้ว');
   },

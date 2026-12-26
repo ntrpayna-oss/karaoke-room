@@ -2,7 +2,7 @@
   "id": "./",
   "name": "KARAOKE ROOM",
   "short_name": "KARAOKE",
-  "description": "ห้องคาราโอเกะส่วนตัว วางลิงก์ YouTube แล้วร้องพร้อมเนื้อเพลงที่ซิงก์ตามวิดีโอ",
+  "description": "ห้องคาราโอเกะส่วนตัว วางลิงก์ YouTube แล้วร้องบนเวทีคอนเสิร์ตกับตัวละครของคุณ",
   "lang": "th",
   "start_url": "./index.html",
   "scope": "./",

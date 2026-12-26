@@ -1,15 +1,14 @@
 // จุดเริ่มต้นของแอป: เปิดฐานข้อมูล, นำทาง, สถานะเน็ต, รับลิงก์ที่แชร์มา, ลงทะเบียน PWA
 import { loadAll } from './store.js';
 import { on } from './events.js';
-import { $, register, installDelegation, confirmDialog, reportError, errorText, esc } from './ui.js';
+import { $, register, installDelegation, reportError, errorText, esc } from './ui.js';
 import { icon } from './icons.js';
 import { player } from './player.js';
 import { warmUp, place } from './youtube-player.js';
 import { openAdd } from './youtube-import.js';
 import { homeView, libraryView, favoritesView } from './music-library.js';
 import { playlistView } from './playlist.js';
-import { karaokeView, installMiniPlayer, installKeyboard, leaveFullscreen, applyLook } from './karaoke-room.js';
-import { editorView } from './lyrics-engine.js';
+import { karaokeView, installMiniPlayer, installKeyboard, leaveFullscreen } from './karaoke-room.js';
 import { settingsView, applyTheme } from './settings.js';
 import './file-songs.js';
 
@@ -20,7 +19,6 @@ const ROUTES = {
   playlist: { view: playlistView, icon: 'playlist', label: 'เพลย์ลิสต์' },
   favorites: { view: favoritesView, icon: 'heart', label: 'เพลงโปรด' },
   settings: { view: settingsView, icon: 'settings', label: 'ตั้งค่า' },
-  lyrics: { view: editorView, hidden: true },
 };
 let current = null, cleanup = null;
 
@@ -32,13 +30,6 @@ function paintNav() {
 function show(first) {
   const next = parse();
   if (!first && next.join() === current.join()) return;
-  const leaving = current && ROUTES[current[0]].view;
-  if (leaving?.dirty?.()) {
-    const to = location.hash;
-    history.replaceState(null, '', '#/' + current.filter(Boolean).join('/'));
-    confirmDialog({ title: 'ยังไม่ได้บันทึกเนื้อเพลง', text: 'ถ้าออกตอนนี้ ข้อความและเวลาที่แก้ไว้จะหายไป', ok: 'ออกโดยไม่บันทึก', danger: true }).then((yes) => { if (yes) { leaving.discard(); location.hash = to; } });
-    return;
-  }
   cleanup?.();
   cleanup = null;
   current = next;
@@ -103,7 +94,7 @@ async function boot() {
   installDelegation();
   try { await loadAll(); } catch (e) { return fatal(e); }
   applyTheme();
-  applyLook();
+  
   player.restore();
   installMiniPlayer();
   installKeyboard();
