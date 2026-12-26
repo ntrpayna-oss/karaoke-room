@@ -1,6 +1,7 @@
 // ชั้นฐานข้อมูล IndexedDB: เปิด/อัปเกรดเวอร์ชัน, CRUD, ตรวจข้อมูล, จัดการข้อผิดพลาด
 //
 // songs / playlists / settings เก็บเฉพาะข้อมูลรายการและเนื้อเพลง
+// files เก็บเฉพาะไฟล์เพลงที่ผู้ใช้เลือกจากเครื่องเอง
 // ตัววิดีโออยู่ที่ YouTube เสมอ ไม่มีการดาวน์โหลดหรือเก็บเสียง/ภาพของวิดีโอไว้ในเครื่อง
 //
 // ใช้ชื่อฐานข้อมูลใหม่ แยกจากเวอร์ชัน 1 (ที่เก็บไฟล์เสียง) เพื่อไม่ลบหรือแตะข้อมูลเดิมของผู้ใช้
@@ -15,9 +16,11 @@ const MIGRATIONS = [
     db.createObjectStore('playlists', { keyPath: 'id' });
     db.createObjectStore('settings', { keyPath: 'key' });
   },
+  // 2: ไฟล์เพลงที่ผู้ใช้เพิ่มเอง key = videoId ของเพลงนั้น ("file-...")
+  (db) => { db.createObjectStore('files', { keyPath: 'key' }); },
 ];
 export const DB_VERSION = MIGRATIONS.length;
-export const STORES = ['songs', 'playlists', 'settings'];
+export const STORES = ['songs', 'playlists', 'settings', 'files'];
 
 export class DBError extends Error {
   constructor(code, cause) {
@@ -93,7 +96,7 @@ export async function write(stores, fn) {
   });
 }
 export const put = (store, value) =>
-  write(store, (s) => s[store].put(validate(store, value)));
+  write(store, (s) => s[store].put(store === 'files' ? value : validate(store, value)));
 
 // ---------- ตรวจความถูกต้องของข้อมูลก่อนเขียนทุกครั้ง ----------
 const str = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -101,6 +104,7 @@ const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const okId = (v) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
 
 export const VIDEO_ID = /^[\w-]{11}$/;
+export const isFileId = (v) => typeof v === 'string' && /^file-[\w-]{1,64}$/.test(v);
 export const ISSUES = ['removed', 'embed', 'invalid', 'html5'];
 
 function lyricLine(l) {
@@ -112,16 +116,19 @@ function lyricLine(l) {
 }
 const SCHEMAS = {
   songs: (s) => {
-    if (!VIDEO_ID.test(s.videoId)) throw new DBError('invalid');
+    const file = isFileId(s.videoId);
+    if (!file && !VIDEO_ID.test(s.videoId)) throw new DBError('invalid');
     const lines = Array.isArray(s.lyrics) ? s.lyrics.slice(0, 2000).map(lyricLine) : [];
     const has = lines.some((l) => l.text);
     return {
       id: s.id,
       videoId: s.videoId,
-      url: `https://www.youtube.com/watch?v=${s.videoId}`,
+      kind: file ? 'file' : 'youtube',
+      url: file ? '' : `https://www.youtube.com/watch?v=${s.videoId}`,
       title: str(s.title).trim() || 'ไม่มีชื่อ',
       artist: str(s.artist).trim(),
-      thumbnail: /^https:\/\/i\d*\.ytimg\.com\//.test(s.thumbnail) ? s.thumbnail.slice(0, 300) : `https://i.ytimg.com/vi/${s.videoId}/hqdefault.jpg`,
+      thumbnail: file ? (/^data:image\/jpeg;base64,[\w+/=]+$/.test(s.thumbnail) && s.thumbnail.length < 120000 ? s.thumbnail : '')
+        : /^https:\/\/i\d*\.ytimg\.com\//.test(s.thumbnail) ? s.thumbnail.slice(0, 300) : `https://i.ytimg.com/vi/${s.videoId}/hqdefault.jpg`,
       category: str(s.category, 60).trim(),
       lyrics: has ? lines : [],
       lyricsType: has ? (s.lyricsType === 'lrc' ? 'lrc' : 'manual') : 'none',
@@ -131,6 +138,7 @@ const SCHEMAS = {
       playCount: Math.max(0, num(s.playCount)),
       addedAt: num(s.addedAt, Date.now()),
       lastPlayed: num(s.lastPlayed),
+      ...(file && { fingerprint: str(s.fingerprint, 80), fileName: str(s.fileName), vocalCut: !!s.vocalCut, key: Math.max(-6, Math.min(6, Math.round(num(s.key)))) }),
       issue: ISSUES.includes(s.issue) ? s.issue : null,
     };
   },

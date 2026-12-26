@@ -20,7 +20,8 @@
   .plists{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
   .ktv-head{padding:16px 20px 12px 28px}.ktv-title h1{font-size:1.35rem}
   .ktv-deck{padding:4px 28px 18px}
-  .link-form{max-width:720px}
+  .link-form{max-width:760px}#home-body>.link-form,.sheet .link-form{flex-wrap:nowrap}#home-body>.link-form .link-box,.sheet .link-form .link-box{flex:1}#home-body>.link-form .btn,.sheet .link-form .btn{flex:none}
+  .faders{grid-template-columns:1fr 1fr}
   .ed-head{padding-inline:18px}.ed-body{padding-inline:16px}.chips.ed-tools{padding-inline:18px}
 }
 @media(min-width:720px) and (min-height:501px){
@@ -60,3 +61,5 @@
   .stage-art{height:200px}.sheet,.sheet.tall{max-height:96dvh}
   body[data-view=karaoke] .sheet,body[data-view=lyrics] .sheet{max-height:96dvh;height:auto;margin:auto 0 0 auto;width:min(400px,48vw)}body[data-view=karaoke] #toasts,body[data-view=lyrics] #toasts{inset:auto 8px 100px auto;margin:0;max-width:46vw}
 }
+/* มือถือ: เพลงจากไฟล์มีปุ่มปรับเสียงเพิ่ม ให้แถบเสียงอยู่บรรทัดของตัวเอง */
+@media(max-width:479px){.ktv[data-layout=audio] .deck-tools{flex-wrap:wrap;justify-content:space-between}.ktv[data-layout=audio] .vol{flex:1 0 100%;margin:0}}

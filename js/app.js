@@ -11,6 +11,7 @@ import { playlistView } from './playlist.js';
 import { karaokeView, installMiniPlayer, installKeyboard, leaveFullscreen, applyLook } from './karaoke-room.js';
 import { editorView } from './lyrics-engine.js';
 import { settingsView, applyTheme } from './settings.js';
+import './file-songs.js';
 
 const ROUTES = {
   home: { view: homeView, icon: 'home', label: 'หน้าแรก' },
@@ -59,7 +60,7 @@ function paintNet() {
   const n = $('#net');
   n.hidden = navigator.onLine;
   document.body.classList.toggle('offline', !navigator.onLine);
-  if (!navigator.onLine) n.innerHTML = `${icon('offline')}<span>ออฟไลน์ วิดีโอ YouTube เล่นไม่ได้ แต่ดูคลังและแก้เนื้อเพลงได้</span>`;
+  if (!navigator.onLine) n.innerHTML = `${icon('offline')}<span>ออฟไลน์ วิดีโอ YouTube เล่นไม่ได้ เพลงจากไฟล์ยังเล่นได้</span>`;
   place();
 }
 register({ reload: () => location.reload() });

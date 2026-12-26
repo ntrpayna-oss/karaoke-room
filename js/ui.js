@@ -163,7 +163,7 @@ export function cover(song, cls = '') {
     const x = 14 + v * 2.2, top = 40 + ((v * 7) % 90);
     beams += `<path d="M${top} -4 L${x - 14} 96 L${x + 20} 96 Z" fill="hsl(${hue + i * 11} 85% ${58 + i * 5}%)" opacity="${0.22 + i * 0.09}"/>`;
   }
-  return `<span class="cover ${cls}"><svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="hsl(${hue} 45% 13%)"/>${beams}</svg><img src="${esc(song.thumbnail)}" alt="" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin"></span>`;
+  return `<span class="cover ${cls}"><svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="hsl(${hue} 45% 13%)"/>${beams}</svg>${song.thumbnail ? `<img src="${esc(song.thumbnail)}" alt="" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin">` : ''}</span>`;
 }
 document.addEventListener('error', (e) => { if (e.target.matches?.('.cover img')) e.target.remove(); }, true);
 

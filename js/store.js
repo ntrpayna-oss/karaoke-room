@@ -13,6 +13,7 @@ export const DEFAULTS = {
   lyricsOffset: 0,
   layout: 'video', // video | lyrics
   volume: 80,
+  mix: { bass: 0, mid: 0, treble: 0, echo: 0, reverb: 0 },
   sort: 'added',
 };
 export const settings = { ...DEFAULTS };
@@ -28,6 +29,7 @@ export function cleanSettings(v = {}) {
     lyricsColor: pick('lyricsColor', one(...Object.keys(LYRIC_COLORS))),
     lyricsOffset: pick('lyricsOffset', range(-10, 10)),
     layout: pick('layout', one('video', 'lyrics')),
+    mix: Object.fromEntries(Object.keys(DEFAULTS.mix).map((k) => { const n = v?.mix?.[k], fx = k === 'echo' || k === 'reverb'; return [k, Number.isFinite(n) && n >= (fx ? 0 : -12) && n <= (fx ? 1 : 12) ? n : 0]; })),
     volume: pick('volume', range(0, 100)),
     sort: pick('sort', one('added', 'title', 'artist', 'plays', 'recent')),
   };
@@ -39,7 +41,7 @@ export const writeLocal = (patch) => { try { localStorage.setItem(LS, JSON.strin
 export const clearLocal = () => { try { localStorage.removeItem(LS); } catch { /* - */ } };
 
 export async function loadAll() {
-  const [s, p, st] = await Promise.all(db.STORES.map(db.getAll));
+  const [s, p, st] = await Promise.all(['songs', 'playlists', 'settings'].map(db.getAll));
   for (const [map, rows] of [[songs, s], [playlists, p]]) {
     map.clear();
     for (const row of rows) map.set(row.id, row);
@@ -64,6 +66,17 @@ export async function addSong(song) {
   emit('songs');
   return row;
 }
+/** เพลงจากไฟล์: เก็บข้อมูลกับไฟล์เสียงพร้อมกัน */
+export async function addFileSong(song, blob) {
+  const row = db.validate('songs', { ...song, id: db.newId(), videoId: 'file-' + db.newId(), addedAt: Date.now() });
+  await db.write(['songs', 'files'], (s) => { s.songs.put(row); s.files.put({ key: row.videoId, blob }); });
+  songs.set(row.id, row);
+  emit('songs');
+  return row;
+}
+export const attachAudio = (song, blob) => db.put('files', { key: song.videoId, blob });
+export const getAudio = async (key) => (await db.get('files', key))?.blob ?? null;
+export const hasAudio = async (song) => !!(await getAudio(song.videoId));
 /** quiet = ไม่ต้องวาดรายการใหม่ */
 export async function updateSong(id, patch, { quiet } = {}) {
   const cur = songs.get(id);
@@ -78,7 +91,8 @@ export async function updateSong(id, patch, { quiet } = {}) {
 }
 export async function deleteSong(id) {
   const touched = [...playlists.values()].filter((p) => p.songIds.includes(id)).map((p) => ({ ...p, songIds: p.songIds.filter((i) => i !== id) }));
-  await db.write(['songs', 'playlists'], (s) => { s.songs.delete(id); for (const p of touched) s.playlists.put(p); });
+  const { videoId } = songs.get(id);
+  await db.write(['songs', 'playlists', 'files'], (s) => { s.songs.delete(id); s.files.delete(videoId); for (const p of touched) s.playlists.put(p); });
   songs.delete(id);
   for (const p of touched) playlists.set(p.id, p);
   emit('songs:deleted', [id]);

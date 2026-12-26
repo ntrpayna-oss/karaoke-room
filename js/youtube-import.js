@@ -105,13 +105,13 @@ export function openEdit(id) {
   const s = songs.get(id);
   const d = openDialog({
     title: 'แก้ไขข้อมูลเพลง',
-    body: `<form id="edit-form" class="song-form"><div>${cover(s, 'big')}</div><div>${fields(s)}<label class="field"><span>ลิงก์ YouTube</span><input name="url" value="${esc(s.url)}" inputmode="url" autocomplete="off" required></label></div></form>`,
+    body: `<form id="edit-form" class="song-form"><div>${cover(s, 'big')}</div><div>${fields(s)}${s.kind === 'file' ? '' : `<label class="field"><span>ลิงก์ YouTube</span><input name="url" value="${esc(s.url)}" inputmode="url" autocomplete="off" required></label>`}</div></form>`,
     footer: '<button class="btn" data-action="dialog-close">ยกเลิก</button><button class="btn primary" form="edit-form">บันทึก</button>',
   });
   $('#edit-form', d).addEventListener('submit', async (e) => {
     e.preventDefault();
     const { url, ...v } = Object.fromEntries(new FormData(e.target));
-    const link = parseYouTube(url);
+    const link = s.kind === 'file' ? { id: s.videoId } : parseYouTube(url);
     if (link.error) return toast(link.error, 'error');
     const swapped = link.id !== s.videoId;
     try {
@@ -126,8 +126,8 @@ export function openEdit(id) {
 register({
   'add-open': () => {
     const d = openDialog({
-      title: 'เพิ่มเพลงจาก YouTube', cls: 'small',
-      body: `${linkForm('dlg')}<p class="hint">ใช้ลิงก์ youtube.com/watch, youtu.be หรือ youtube.com/shorts ได้</p>`,
+      title: 'เพิ่มเพลง',
+      body: `${linkForm('dlg')}<p class="hint">วางลิงก์ YouTube หรือเลือกไฟล์เพลงในเครื่อง เพลงจากไฟล์ตัดเสียงร้องและปรับเสียงได้</p>`,
     });
     $('input', d).focus();
   },
@@ -146,4 +146,4 @@ register({
   },
   'song-edit': (el) => { el.closest('dialog')?.close(); openEdit(el.dataset.id); },
 });
-export const linkForm = (id) => `<form class="link-form" data-submit="add-submit"><label class="link-box">${icon('link')}<input name="link" id="link-${id}" inputmode="url" autocomplete="off" placeholder="วางลิงก์ YouTube" aria-label="ลิงก์ YouTube"><button type="button" class="icon-btn" data-action="add-paste" aria-label="วางจากคลิปบอร์ด">${icon('paste')}</button></label><button class="btn primary">เพิ่มเพลง</button></form>`;
+export const linkForm = (id) => `<form class="link-form" data-submit="add-submit"><label class="link-box">${icon('link')}<input name="link" id="link-${id}" inputmode="url" autocomplete="off" placeholder="วางลิงก์ YouTube" aria-label="ลิงก์ YouTube"><button type="button" class="icon-btn" data-action="add-paste" aria-label="วางจากคลิปบอร์ด">${icon('paste')}</button></label><button class="btn primary">เพิ่มเพลง</button><button type="button" class="btn" data-action="file-add">${icon('upload')}เพิ่มไฟล์</button></form>`;

@@ -120,7 +120,7 @@ export const editorView = {
     if (!song) { location.replace('#/library'); return null; }
     ed = { id, lines: withKeys(song.lyrics), type: song.lyricsType === 'lrc' ? 'lrc' : 'manual', sel: 0, dirty: false, preview: false, taps: [] };
     ed.sel = Math.max(0, ed.lines.findIndex((l) => l.text && l.t === null));
-    root.innerHTML = `<div class="editor">
+    root.innerHTML = `<div class="editor${song.kind === 'file' ? ' audio' : ''}">
       <div class="ed-side"><div class="yt-slot" aria-label="วิดีโอ YouTube"></div>
         <div class="ed-play"><button class="icon-btn" data-action="ed-nudge" data-by="-3" aria-label="ถอย 3 วินาที">${icon('back3')}</button><button class="round" data-action="play-toggle" id="ed-pp"></button><button class="icon-btn" data-action="ed-nudge" data-by="3" aria-label="ไปข้างหน้า 3 วินาที">${icon('fwd3')}</button><output id="ed-now">00:00.00</output><button class="btn small primary" data-action="ed-save" id="ed-save">บันทึก</button></div>
         <p class="ed-issue" id="ed-issue" hidden></p>
@@ -232,7 +232,7 @@ function setTime(i, t) {
 }
 function tap() {
   if (!ed.lines[ed.sel]) return;
-  if (yt.state !== S.PLAYING) return toast('กดเล่นวิดีโอก่อน แล้วแตะตามจังหวะร้อง', 'info');
+  if (yt.state !== S.PLAYING) return toast('กดเล่นก่อน แล้วแตะตามจังหวะร้อง', 'info');
   ed.taps.push([ed.sel, ed.lines[ed.sel].t]);
   setTime(ed.sel, songNow());
   select(ed.sel + 1);
@@ -325,7 +325,7 @@ register({
     const d = openDialog({
       title: `เวลาบรรทัดที่ ${i + 1}`, cls: 'small',
       body: `<p class="lead">${esc(l.text || 'ช่วงดนตรี')}</p><form id="time-form"><label class="field"><span>นาที:วินาที เช่น 01:23.50</span><input name="t" inputmode="decimal" autocomplete="off" value="${l.t === null ? '' : formatStamp(l.t)}" placeholder="00:00.00"></label></form>
-      <div class="row wrap"><button class="btn small" id="t-now">ใช้เวลาวิดีโอตอนนี้</button><button class="btn small" data-by="-0.1">−0.1 วิ</button><button class="btn small" data-by="0.1">+0.1 วิ</button><button class="btn small" id="t-play">เล่นจากตรงนี้</button><button class="btn small" id="t-none">ล้างเวลา</button></div>`,
+      <div class="row wrap"><button class="btn small" id="t-now">ใช้เวลาตอนนี้</button><button class="btn small" data-by="-0.1">−0.1 วิ</button><button class="btn small" data-by="0.1">+0.1 วิ</button><button class="btn small" id="t-play">เล่นจากตรงนี้</button><button class="btn small" id="t-none">ล้างเวลา</button></div>`,
       footer: '<button class="btn" data-action="dialog-close">ยกเลิก</button><button class="btn primary" form="time-form">ตั้งเวลา</button>',
     });
     const inp = $('input', d), val = () => readStamp(inp.value);

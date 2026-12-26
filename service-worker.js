@@ -1,11 +1,11 @@
 // เก็บเฉพาะโครงแอป (HTML/CSS/JS/ฟอนต์/ไอคอน) ไว้ใช้ออฟไลน์
 // ไม่แคชสิ่งใดจาก YouTube: วิดีโอและภาพปกต้องใช้อินเทอร์เน็ตเสมอ
 // เมื่อแก้โค้ด ให้เปลี่ยนเลข VERSION ผู้ใช้จะเห็นปุ่ม "อัปเดต"
-const VERSION = '2.0.2';
+const VERSION = '2.2.0';
 const CACHE = 'karaoke-room-' + VERSION;
 const SHELL = [
   './', './index.html', './manifest.json', './css/style.css', './css/responsive.css',
-  ...['app', 'backup', 'database', 'events', 'icons', 'karaoke-room', 'lrc-parser', 'lyrics-engine', 'music-library', 'player', 'playlist', 'settings', 'store', 'ui', 'youtube-import', 'youtube-player'].map((n) => `./js/${n}.js`),
+  ...['app', 'audio-engine', 'file-player', 'file-songs', 'pitch-worklet', 'tags', 'backup', 'database', 'events', 'icons', 'karaoke-room', 'lrc-parser', 'lyrics-engine', 'music-library', 'player', 'playlist', 'settings', 'store', 'ui', 'youtube-import', 'youtube-player'].map((n) => `./js/${n}.js`),
   ...['anuphan-thai-wght', 'anuphan-latin-wght', 'bai-jamjuree-thai-600', 'bai-jamjuree-latin-600', 'bai-jamjuree-thai-700', 'bai-jamjuree-latin-700'].map((n) => `./assets/fonts/${n}-normal.woff2`),
   './assets/icons/icon.svg', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/icons/icon-maskable-512.png',
 ];

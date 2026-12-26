@@ -178,7 +178,7 @@ body[data-view=karaoke] .sheet,body[data-view=lyrics] .sheet,.docked .sheet{box-
 body[data-view=karaoke] #toasts,body[data-view=lyrics] #toasts{inset:calc(var(--vid-b,0px) + 10px) 0 auto}.docked #toasts{inset:16px 0 auto}
 
 /* เพิ่มลิงก์ */
-.link-form{display:flex;gap:10px;margin-bottom:16px;width:100%}.link-box{position:relative;flex:1;display:block}.link-box>.i{position:absolute;left:14px;top:14px;width:22px;height:22px;color:var(--accent)}.link-box input{min-height:50px;padding-inline:46px 48px!important;border-radius:14px}.link-box .icon-btn{position:absolute;right:3px;top:3px}.link-form .btn{min-height:50px;border-radius:14px;flex:none}
+.link-form{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;width:100%}.link-box{position:relative;flex:1 1 100%;display:block}.link-box>.i{position:absolute;left:14px;top:14px;width:22px;height:22px;color:var(--accent)}.link-box input{min-height:50px;padding-inline:46px 48px!important;border-radius:14px}.link-box .icon-btn{position:absolute;right:3px;top:3px}.link-form .btn{min-height:50px;border-radius:14px;flex:1}
 .empty .link-form{margin:14px 0 0;max-width:480px}.empty .link-form .btn{margin:0}
 .found{display:flex;gap:14px;align-items:center}.found .cover{width:130px}.found b,.found small{display:block;overflow-wrap:anywhere}.found small{color:var(--muted)}
 .loading{display:grid;justify-items:center;gap:12px;padding:40px 0;color:var(--muted)}.center{justify-content:center}
@@ -224,6 +224,13 @@ body[data-view=karaoke] #view,body[data-view=lyrics] #view{padding-bottom:0}
 /* พื้นที่เนื้อเพลงเตี้ย: ย่อข้อความให้ปุ่มอยู่ครบ */
 @container (max-height:230px){.ktv-note .empty{padding:4px 20px;gap:2px}.ktv-note .empty>.i{display:none}.ktv-note .empty .btn{margin-top:6px;min-height:42px}}
 @container (max-height:120px){.ktv-note .empty p{display:none}}
+
+/* เพลงจากไฟล์ + มิกเซอร์ */
+.ktv[data-layout=audio]{--fs:clamp(1.75rem,min(7.6vw,7.5vh),4.2rem)}.mix-btn{margin-inline:4px;background:var(--primary-deep);white-space:nowrap}
+.editor.audio .yt-slot{display:none}
+.toggle{display:flex;width:100%;gap:16px;align-items:center;justify-content:space-between;text-align:left;min-height:56px}.toggle.big{background:rgb(var(--led-rgb)/.2);border-radius:16px;padding:12px 16px;font-weight:600;font-size:1.1rem}.toggle small{display:block;color:#C9CAD8;font-size:.85rem;font-weight:400}
+.toggle i{width:52px;height:30px;flex:none;border-radius:15px;background:#3A4066;position:relative;transition:background .2s}.toggle i::after{content:"";position:absolute;width:24px;height:24px;top:3px;left:3px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}.toggle[aria-checked=true] i{background:var(--primary)}.toggle[aria-checked=true] i::after{transform:translateX(22px)}
+.mixer{display:grid;gap:14px}.faders{display:grid;gap:8px 26px}.mixer .stepper{margin:0}
 
 /* แก้ไขเนื้อเพลง */
 .editor{height:calc(100dvh - var(--nav-h) - var(--net-h,0px));display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}

@@ -33,15 +33,20 @@ export async function restoreBackup(b, mode) {
   const remap = new Map();
   let sRows = b.songs, pRows = b.playlists;
   if (mode === 'merge') {
-    const byVideo = new Map([...songs.values()].map((s) => [s.videoId, s.id]));
-    sRows = sRows.filter((s) => { const have = byVideo.get(s.videoId); if (have) remap.set(s.id, have); return !have; })
+    const byVideo = new Map([...songs.values()].flatMap((s) => [[s.videoId, s.id], ...(s.fingerprint ? [[s.fingerprint, s.id]] : [])]));
+    sRows = sRows.filter((s) => { const have = byVideo.get(s.videoId) ?? (s.fingerprint && byVideo.get(s.fingerprint)); if (have) remap.set(s.id, have); return !have; })
       .map((s) => { if (!songs.has(s.id)) return s; const id = db.newId(); remap.set(s.id, id); return { ...s, id }; });
     pRows = pRows.filter((p) => !playlists.has(p.id));
   }
   const known = new Set([...sRows.map((s) => s.id), ...(mode === 'merge' ? songs.keys() : [])]);
   pRows = pRows.map((p) => ({ ...p, songIds: [...new Set(p.songIds.map((i) => remap.get(i) ?? i))].filter((i) => known.has(i)) }));
   await db.write(db.STORES, (s) => {
-    if (mode === 'replace') for (const k in s) s[k].clear();
+    if (mode === 'replace') {
+      for (const k of ['songs', 'playlists', 'settings']) s[k].clear();
+      // เก็บไฟล์เสียงของเพลงที่ยังอยู่ในไฟล์สำรองไว้ ลบเฉพาะที่ไม่มีเพลงแล้ว
+      const used = new Set(sRows.map((r) => r.videoId));
+      s.files.getAllKeys().onsuccess = (e) => { for (const k of e.target.result) if (!used.has(k)) s.files.delete(k); };
+    }
     for (const r of sRows) s.songs.put(r);
     for (const p of pRows) s.playlists.put(p);
     if (mode === 'replace' && b.settings) for (const [key, value] of Object.entries(b.settings)) s.settings.put({ key, value });

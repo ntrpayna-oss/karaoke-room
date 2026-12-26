@@ -36,6 +36,8 @@ class Player {
   get duration() { return (yt.loadedId() === this.song?.videoId && yt.duration()) || this.song?.duration || 0; }
   get time() { return yt.loadedId() === this.song?.videoId ? yt.now() : 0; }
   wantPlay = false;
+  get speed() { return yt.speed.value; }
+  set speed(v) { yt.speed.value = v; }
 
   async playIds(ids, index = 0, { autoplay = true } = {}) {
     if (!ids.length) return;
@@ -58,8 +60,16 @@ class Player {
     this.wantPlay = autoplay;
     yt.cancelResume();
     emit('player:song');
+    this.#lockScreen();
     this.persist(at);
     await yt.load(song.videoId, { start: at, autoplay });
+  }
+  /** ปุ่มบนหน้าจอล็อก/หูฟัง สำหรับเพลงจากไฟล์ */
+  #lockScreen() {
+    const ms = navigator.mediaSession, s = this.song;
+    if (!ms || !globalThis.MediaMetadata || s.kind !== 'file') return;
+    ms.metadata = new MediaMetadata({ title: s.title, artist: s.artist });
+    for (const [a, f] of [['play', () => this.play()], ['pause', () => this.pause()], ['nexttrack', () => this.next()], ['previoustrack', () => this.prev()]]) { try { ms.setActionHandler(a, f); } catch { /* ไม่รองรับปุ่มนี้ */ } }
   }
   reload() { return this.#load(true); }
 
@@ -83,7 +93,7 @@ class Player {
 
   async play() {
     if (!this.song) return;
-    if (yt.yt.error || yt.loadedId() !== this.song.videoId) { if (!yt.canPlayHere()) location.hash = '#/karaoke'; return this.#load(true); }
+    if (yt.yt.error || yt.loadedId() !== this.song.videoId) { if (this.song.kind !== 'file' && !yt.canPlayHere()) location.hash = '#/karaoke'; return this.#load(true); }
     this.wantPlay = true;
     if (!yt.play()) location.hash = '#/karaoke';
   }
@@ -105,6 +115,13 @@ class Player {
     if (this.time > 3 || this.index <= 0) return this.seek(0);
     this.index--;
     return this.#load(true);
+  }
+  /** ร้องเพลงนี้ทันที โดยไม่ทิ้งเพลงที่ต่อคิวไว้ */
+  async playNow(id) {
+    if (this.id === id) return this.play();
+    if (!this.song) return this.playIds([id], 0);
+    this.enqueue([id], true);
+    return this.jump(this.queue.indexOf(id));
   }
   jump(i) { this.index = i; return this.#load(true); }
   /** ให้เพลงนี้เป็นเพลงปัจจุบันโดยไม่ทิ้งคิวเดิม (ใช้ในหน้าแก้เนื้อเพลง) */

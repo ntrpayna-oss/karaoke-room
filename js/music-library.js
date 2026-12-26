@@ -54,10 +54,11 @@ export const libraryView = {
       const cats = categories();
       if (view.filter === 'cat' && !cats.includes(view.category)) { view.filter = 'all'; view.category = ''; }
       const chip = (f, c, n) => `<button class="chip" data-action="lib-filter" data-filter="${f}" data-cat="${esc(c)}" aria-pressed="${view.filter === f && view.category === c}">${esc(n)}</button>`;
-      $('#lib-filters', root).innerHTML = songs.size ? chip('all', '', 'ทั้งหมด') + chip('lyrics', '', 'มีเนื้อเพลงซิงก์') + chip('nolyrics', '', 'ยังไม่มีเนื้อเพลง') + cats.map((c) => chip('cat', c, c)).join('') : '';
+      $('#lib-filters', root).innerHTML = songs.size ? chip('all', '', 'ทั้งหมด') + chip('lyrics', '', 'มีเนื้อเพลงซิงก์') + chip('nolyrics', '', 'ยังไม่มีเนื้อเพลง') + ([...songs.values()].some((s) => s.kind === 'file') ? chip('file', '', 'จากไฟล์') : '') + cats.map((c) => chip('cat', c, c)).join('') : '';
       let list = searchSongs(view.q);
       if (view.filter === 'lyrics') list = list.filter(isSynced);
       if (view.filter === 'nolyrics') list = list.filter((s) => !s.lyrics.length);
+      if (view.filter === 'file') list = list.filter((s) => s.kind === 'file');
       if (view.filter === 'cat') list = list.filter((s) => s.category === view.category);
       if (settings.sort === 'recent') list = list.filter((s) => s.lastPlayed);
       list.sort(SORT_FN[settings.sort]);
@@ -65,7 +66,7 @@ export const libraryView = {
       $('.tools', root).hidden = !songs.size;
       $('#lib-count', root).textContent = songs.size ? `${list.length} เพลง` : '';
       stopLazy = lazyList($('#lib-list', root), list, (s) => songRow(s, { list: 'library' }));
-      $('#lib-empty', root).innerHTML = !songs.size ? empty('library', 'คลังเพลงยังว่างอยู่', 'คัดลอกลิงก์คลิปคาราโอเกะจาก YouTube แล้ววางที่นี่ เก็บเป็นคลังของคุณเอง', linkForm('lib'))
+      $('#lib-empty', root).innerHTML = !songs.size ? empty('library', 'คลังเพลงยังว่างอยู่', 'วางลิงก์ YouTube หรือเลือกไฟล์เพลงในเครื่อง', linkForm('lib'))
         : !list.length ? empty('search', 'ไม่พบเพลง', 'ลองเปลี่ยนคำค้นหรือตัวกรอง') : '';
     };
     paint();
@@ -126,7 +127,7 @@ export const homeView = {
       const f = featured(), body = $('#home-body', root);
       $('#home-find', root).hidden = !f;
       if (!f) {
-        body.innerHTML = `<div class="stage-card void"><div class="stage-art">${roomSVG()}<div class="stage-screen blank">${icon('karaoke')}</div></div><div class="stage-info"><h2>วางลิงก์เพลงแรกของคุณ</h2><p>คัดลอกลิงก์คลิปคาราโอเกะจากปุ่ม “แชร์” ใน YouTube แล้ววางที่นี่</p>${linkForm('home')}</div></div>`;
+        body.innerHTML = `<div class="stage-card void"><div class="stage-art">${roomSVG()}<div class="stage-screen blank">${icon('karaoke')}</div></div><div class="stage-info"><h2>เพิ่มเพลงแรกของคุณ</h2><p>วางลิงก์ YouTube หรือเลือกไฟล์เพลงในเครื่อง เพลงจากไฟล์ตัดเสียงร้องและปรับเสียงได้</p>${linkForm('home')}</div></div>`;
         return;
       }
       const rc = homeLists.recent(), fv = homeLists.favHome(), cats = categories();
@@ -169,7 +170,7 @@ function songMenu(id) {
   const it = (a, ic, t) => `<button class="menu-item" data-action="${a}" data-id="${id}">${icon(ic)}<span>${t}</span></button>`;
   openDialog({
     title: s.title, cls: 'small',
-    body: `<div class="menu">${it('song-next', 'next', 'ร้องเป็นเพลงถัดไป')}${it('song-queue', 'queue', 'ต่อท้ายคิว')}${it('playlist-add', 'playlist', 'เพิ่มลงเพลย์ลิสต์')}${it('lyrics-edit', 'lyrics', s.lyrics.length ? 'แก้ไขเนื้อเพลง' : 'เพิ่มเนื้อเพลง')}${it('song-edit', 'edit', 'แก้ไขข้อมูลเพลง')}<a class="menu-item" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('external')}<span>เปิดใน YouTube</span></a>${it('song-delete', 'trash', 'ลบออกจากคลัง')}</div>
+    body: `<div class="menu">${it('song-next', 'next', 'ร้องเป็นเพลงถัดไป')}${it('song-queue', 'queue', 'ต่อท้ายคิว')}${it('playlist-add', 'playlist', 'เพิ่มลงเพลย์ลิสต์')}${it('lyrics-edit', 'lyrics', s.lyrics.length ? 'แก้ไขเนื้อเพลง' : 'เพิ่มเนื้อเพลง')}${it('song-edit', 'edit', 'แก้ไขข้อมูลเพลง')}${s.kind === 'file' ? '' : `<a class="menu-item" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('external')}<span>เปิดใน YouTube</span></a>`}${it('song-delete', 'trash', 'ลบออกจากคลัง')}</div>
     <p class="hint">${[s.category, s.lyricsType === 'lrc' ? 'เนื้อเพลงจากไฟล์ LRC' : s.lyricsType === 'manual' ? 'เนื้อเพลงพิมพ์เอง' : '', `ร้องแล้ว ${s.playCount} ครั้ง`].filter(Boolean).map(esc).join(', ')}</p>`,
   });
 }
@@ -195,7 +196,7 @@ register({
   'song-delete': async (el) => {
     shut(el);
     const s = songs.get(el.dataset.id);
-    if (!await confirmDialog({ title: 'ลบเพลงนี้?', text: `“${s.title}” พร้อมเนื้อเพลงจะถูกลบออกจากคลังและเพลย์ลิสต์ วิดีโอบน YouTube ไม่ถูกแตะต้อง`, ok: 'ลบเพลง', danger: true })) return;
+    if (!await confirmDialog({ title: 'ลบเพลงนี้?', text: `“${s.title}” พร้อมเนื้อเพลงจะถูกลบออกจากคลังและเพลย์ลิสต์ ${s.kind === 'file' ? 'ไฟล์ต้นฉบับในเครื่อง' : 'วิดีโอบน YouTube '}ไม่ถูกแตะต้อง`, ok: 'ลบเพลง', danger: true })) return;
     await deleteSong(s.id);
     toast('ลบเพลงแล้ว');
   },

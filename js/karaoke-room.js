@@ -76,7 +76,7 @@ export const karaokeView = {
         <div class="seek"><span id="k-now">0:00</span><input type="range" id="k-seek" min="0" max="1000" value="0" data-input="seek-drag" data-change="seek-commit" aria-label="ตำแหน่งวิดีโอ"><span id="k-end">0:00</span></div>
         <div class="keys">${btn('shuffle', 'shuffle', 'สุ่มเพลง', 'id="k-shuffle"')}${btn('prev', 'prev', 'เพลงก่อนหน้า')}<button class="round big" data-action="play-toggle" id="k-play"></button>${btn('next', 'next', 'เพลงถัดไป')}${btn('repeat', 'repeat', 'เล่นซ้ำ', 'id="k-repeat"')}</div>
         <div class="deck-tools"><label class="vol">${icon('volume')}<input type="range" id="k-vol" min="0" max="100" value="${settings.volume}" style="--v:${settings.volume}%" data-input="volume" data-change="volume-save" aria-label="ระดับเสียง"></label>
-        ${btn('queue', 'queue', 'คิวเพลง')}${btn('k-layout', 'layout', '', 'id="k-layout"')}${btn('lyrics-edit', 'edit', 'แก้ไขเนื้อเพลง', 'id="k-edit"')}${btn('k-display', 'text', 'ขนาด สี และเวลาเนื้อเพลง', 'id="k-display"')}${btn('fullscreen', 'fullscreen', 'เต็มจอ', 'id="k-full"')}</div>
+        ${btn('queue', 'queue', 'คิวเพลง')}${btn('k-layout', 'layout', '', 'id="k-layout"')}<button class="btn small mix-btn" data-action="k-mixer" id="k-mixer" hidden>${icon('studio')}ปรับเสียง</button>${btn('lyrics-edit', 'edit', 'แก้ไขเนื้อเพลง', 'id="k-edit"')}${btn('k-display', 'text', 'ขนาด สี และเวลาเนื้อเพลง', 'id="k-display"')}${btn('fullscreen', 'fullscreen', 'เต็มจอ', 'id="k-full"')}</div>
       </footer></div>`;
     const ktv = root.firstChild, slot = $('#k-slot', root), note = $('#k-note', root), seekEl = $('#k-seek', root);
     const room = new Room($('.ktv-room', root), () => ({ stage: $('.ktv-stage', root), title: $('.ktv-title h1', root) ?? $('.ktv-title', root), video: settings.layout === 'video' && slot.offsetWidth ? slot : null }));
@@ -86,6 +86,10 @@ export const karaokeView = {
     const paintSong = () => {
       const s = player.song;
       ktv.classList.toggle('no-song', !s);
+      const file = s?.kind === 'file';
+      $('#k-mixer', root).hidden = !file;
+      $('#k-layout', root).hidden = file;
+      ktv.dataset.layout = file ? 'audio' : settings.layout;
       $('.ktv-title', root).innerHTML = s ? `<h1>${esc(s.title)}</h1><p>${esc(s.artist || 'ไม่ระบุนักร้อง')}</p>` : `<h1>${this.title()}</h1>`;
       for (const id of ['k-edit', 'k-display', 'k-seek', 'k-layout']) $('#' + id, root).disabled = !s;
       const fav = $('#k-fav', root);
@@ -128,13 +132,13 @@ export const karaokeView = {
       if (n.dataset.code === `${code}${s?.id}`) return;
       n.dataset.code = `${code}${s?.id}`;
       n.hidden = !code;
-      ktv.classList.toggle('no-video', ['referrer', 'offline', 'network'].includes(code)); room.draw(); // ไม่มีวิดีโอให้แสดง คืนพื้นที่ให้เนื้อเพลง
+      ktv.classList.toggle('no-video', s?.kind === 'file' || ['referrer', 'offline', 'network'].includes(code)); room.draw(); // ไม่มีวิดีโอให้แสดง คืนพื้นที่ให้เนื้อเพลง
       if (!code) return;
-      const [t, d] = ERROR_TEXT[code] ?? ['เบราว์เซอร์ยังไม่ให้เล่นอัตโนมัติ', 'แตะปุ่มเล่นบนวิดีโอหนึ่งครั้ง'];
+      const [t, d] = ERROR_TEXT[code] ?? ['เบราว์เซอร์ยังไม่ให้เล่นอัตโนมัติ', s?.kind === 'file' ? 'แตะปุ่มเล่นหนึ่งครั้ง' : 'แตะปุ่มเล่นบนวิดีโอหนึ่งครั้ง'];
       const video = ['removed', 'embed', 'invalid'].includes(code);
       n.innerHTML = `${icon(code === 'offline' ? 'offline' : 'alert')}<div><b>${t}</b><p>${d}</p><div class="row wrap">
         ${video || code === 'html5' ? `<a class="btn small" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('external')}เปิดใน YouTube</a>` : ''}
-        ${video ? `<button class="btn small" data-action="song-edit" data-id="${s.id}">เปลี่ยนลิงก์</button>` : code === 'blocked' ? '' : code === 'referrer' ? `<a class="btn small" href="https://www.cloudflare.com/drop/" target="_blank" rel="noopener">${icon('upload')}นำขึ้นเว็บฟรี</a><a class="btn small" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('external')}เปิดใน YouTube</a>` : '<button class="btn small" data-action="retry">ลองใหม่</button>'}
+        ${video ? `<button class="btn small" data-action="song-edit" data-id="${s.id}">เปลี่ยนลิงก์</button>` : code === 'nofile' ? `<button class="btn small" data-action="file-add">${icon('upload')}เพิ่มไฟล์</button>` : code === 'blocked' ? '' : code === 'referrer' ? `<a class="btn small" href="https://www.cloudflare.com/drop/" target="_blank" rel="noopener">${icon('upload')}นำขึ้นเว็บฟรี</a><a class="btn small" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('external')}เปิดใน YouTube</a>` : '<button class="btn small" data-action="retry">ลองใหม่</button>'}
         ${player.index + 1 < player.queue.length ? '<button class="btn small" data-action="next">เพลงถัดไป</button>' : ''}</div></div>`;
     };
     const paintTime = () => {
@@ -143,7 +147,7 @@ export const karaokeView = {
       $('#k-end', root).textContent = time(d);
     };
     const paintLayout = () => {
-      ktv.dataset.layout = settings.layout;
+      ktv.dataset.layout = player.song?.kind === 'file' ? 'audio' : settings.layout;
       const b = $('#k-layout', root), other = settings.layout === 'video' ? 'lyrics' : 'video';
       b.innerHTML = icon(other === 'lyrics' ? 'layoutLyrics' : 'layout');
       const label = other === 'lyrics' ? 'สลับเป็นโหมดเนื้อเพลง' : 'สลับเป็นโหมดวิดีโอ';
@@ -274,7 +278,7 @@ export function installKeyboard() {
       ArrowUp: () => { if (range || !room) return false; player.setVolume(settings.volume + 5); },
       ArrowDown: () => { if (range || !room) return false; player.setVolume(settings.volume - 5); },
       KeyN: () => player.next(), KeyP: () => player.prev(), KeyF: toggleFullscreen,
-      KeyL: () => { if (!room) return false; $('#k-layout')?.click(); },
+      KeyL: () => { if (!room || player.song.kind === 'file') return false; $('#k-layout')?.click(); },
       Slash: () => { if ($('.search input')) $('.search input').focus(); else location.hash = '#/library'; },
     };
     if (!map[k] || (e.repeat && !k.startsWith('Arrow'))) return;
