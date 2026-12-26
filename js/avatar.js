@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 export const SKINS = ['#FBE0CB', '#F2C6A0', '#D9A074', '#B27A50', '#7C4F33'];
 const HAIRS = { short: 'สั้น', side: 'ปัดข้าง', long: 'ยาว', bun: 'มวย', spike: 'ตั้ง', cap: 'หมวก' };
 const TOPS = { jacket: 'แจ็กเก็ต', tee: 'เสื้อยืด', suit: 'สูท', dress: 'เดรส' };
-const COLORS = { hair: ['#1B1620', '#4A2C1D', '#8C5A2E', '#D9B36A', '#C2356B', '#6D4AE0'], main: ['#7440E8', '#C9304C', '#1E9E8A', '#E09A2B', '#20243A', '#F1F1F6'], pants: ['#1A1D30', '#34406B', '#5B4636', '#D8D9E4', '#7A1F38', '#111'] };
+const COLORS = { hair: ['#1B1620', '#4A2C1D', '#8C5A2E', '#D9B36A', '#C2356B', '#6D4AE0'], main: ['#17181F', '#7440E8', '#C9304C', '#1E9E8A', '#E09A2B', '#F1F1F6'], pants: ['#34508A', '#1A1D30', '#5B4636', '#D8D9E4', '#7A1F38', '#111'] };
 
 // ---------- ส่วนประกอบ ----------
 const dark = 'rgba(8,6,20,.22)';
@@ -167,25 +167,27 @@ async function loadCharacter(file, cut) {
 }
 
 // ---------- หน้าต่างแต่งตัวละคร ----------
+const PANTS = { shorts: 'ยีนส์ขาสั้น', long: 'ขายาว' }, HOLD = { phin: 'พิณไฟฟ้า', mic: 'ไมค์' };
 let draft = null, view = null, source = null;
 const sw = (key, list) => `<div class="swatches">${list.map((c) => `<button data-action="av-set" data-k="${key}" data-v="${c}" aria-pressed="${draft[key] === c}" aria-label="สี ${c}" style="--c:${c}"></button>`).join('')}</div>`;
 const chips = (key, map) => `<div class="chips">${Object.entries(map).map(([k, n]) => `<button class="chip" data-action="av-set" data-k="${key}" data-v="${k}" aria-pressed="${draft[key] === k}">${n}</button>`).join('')}</div>`;
 function options() {
   const img = draft.kind === 'image';
   return `<div class="seg"><button data-action="av-kind" data-v="drawn" aria-pressed="${!img}">แต่งตัวเอง</button><button data-action="av-kind" data-v="image" aria-pressed="${img}">ใช้รูปของฉัน</button></div>
-  ${img ? `<button class="btn primary" data-action="av-pick">${icon('upload')}${draft.image ? 'เปลี่ยนรูป' : 'เลือกรูปตัวละคร'}</button><p class="hint">ใช้รูปเต็มตัว ถ้าเป็น PNG พื้นใสจะสวยที่สุด พื้นหลังสีเรียบแอปลบให้เอง รูปเก็บในเครื่องนี้เท่านั้น</p>`
-    : `<h3>สีผิว</h3>${sw('skin', SKINS)}<h3>ทรงผม</h3>${chips('hair', HAIRS)}${sw('hairColor', COLORS.hair)}<h3>ชุด</h3>${chips('top', TOPS)}${sw('topColor', COLORS.main)}${draft.top === 'dress' ? '' : `<h3>กางเกง</h3>${sw('pantsColor', COLORS.pants)}`}<h3>แว่น</h3><div class="chips"><button class="chip" data-action="av-glasses" aria-pressed="${draft.glasses}">${draft.glasses ? 'ใส่แว่น' : 'ไม่ใส่แว่น'}</button></div>`}`;
+  ${img ? `<button class="btn primary" data-action="av-pick">${icon('upload')}${draft.image ? 'เปลี่ยนรูป' : 'เลือกรูปตัวละคร'}</button><p class="hint">แอปทำรูปให้นูนเป็น 3 มิติ ใช้รูปเต็มตัว ถ้าเป็น PNG พื้นใสจะสวยที่สุด พื้นหลังสีเรียบแอปลบให้เอง รูปเก็บในเครื่องนี้เท่านั้น</p>`
+    : `<h3>ถืออะไร</h3>${chips('hold', HOLD)}<h3>สีผิว</h3>${sw('skin', SKINS)}<h3>ทรงผม</h3>${chips('hair', HAIRS)}${sw('hairColor', COLORS.hair)}<h3>ชุด</h3>${chips('top', TOPS)}${sw('topColor', COLORS.main)}${draft.top === 'dress' ? '' : `<h3>กางเกง</h3>${chips('pants', PANTS)}${sw('pantsColor', COLORS.pants)}`}<h3>แว่น</h3><div class="chips"><button class="chip" data-action="av-glasses" aria-pressed="${draft.glasses}">${draft.glasses ? 'ใส่แว่น' : 'ไม่ใส่แว่น'}</button></div>`}`;
 }
-const repaint = () => { $('#av-opts').innerHTML = options(); view.set(draft); };
+const repaint = () => { $('#av-opts').innerHTML = options(); view?.set(draft); };
 register({
-  'av-open': () => {
+  'av-open': async () => {
     draft = { ...settings.avatar };
+    let live = true;
     const d = openDialog({
       title: 'ตัวละครของฉัน', cls: 'tall avatar-dlg', body: '<div class="av-edit"><div class="av-stage"><div id="av-view"></div></div><div id="av-opts"></div></div>',
-      footer: '<button class="btn" data-action="dialog-close">ยกเลิก</button><button class="btn primary" data-action="av-save">ขึ้นเวที</button>', onClose: () => { live = false; view = null; source = null; },
+      footer: '<button class="btn" data-action="dialog-close">ยกเลิก</button><button class="btn primary" data-action="av-save">ขึ้นเวที</button>', onClose: () => { live = false; view?.destroy?.(); view = null; source = null; },
     });
-    let live = true;
-    view = new Avatar($('#av-view', d));
+    const box = $('#av-view', d);
+    try { if (!globalThis.WebGL2RenderingContext) throw new Error('no webgl2'); const { HeroPreview } = await import('./stage3d.js'); if (!live) return; view = new HeroPreview(box, draft); } catch { view = new Avatar(box); }
     repaint();
     const go = (ms) => { if (!live) return; const t = ms / 1000; view.draw(t, Math.max(0, Math.sin(t * 7)) * (0.5 + 0.5 * Math.sin(t * 1.3)), true); requestAnimationFrame(go); };
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(go);

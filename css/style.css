@@ -231,7 +231,11 @@ body[data-view=karaoke] #view{padding-bottom:0}
 .scene canvas.front{inset:auto 0 auto 0;height:0;z-index:2;pointer-events:none}.singer{position:absolute;z-index:1;cursor:pointer}.singer>div,.av,.av-img{display:block;width:100%;height:100%}.av{overflow:visible}.singer:active{scale:.98}
 .av-img{position:relative}.av-img img{position:absolute;inset:0;width:100%;height:96%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}.av-shadow{position:absolute;left:12%;right:12%;bottom:0;height:5%;border-radius:50%;background:rgb(0 0 0/.5)}
 .led{position:absolute;z-index:3;min-height:34px;text-align:center;font:700 clamp(1.05rem,2.6vw,1.7rem)/1.35 var(--display);color:#fff;text-shadow:0 0 18px rgb(var(--led-rgb)),0 1px 3px #000;padding:0 8px;text-wrap:balance;pointer-events:none}
-.av-edit{display:grid;gap:16px}.av-stage{height:250px;border-radius:18px;display:grid;place-items:end center;padding-bottom:10px;background:radial-gradient(ellipse 60% 24% at 50% 94%,rgb(255 240 214/.5),transparent),radial-gradient(ellipse at 50% 0,rgb(var(--led-rgb)/.55),#0B0918 75%)}#av-view{height:232px;width:122px}#av-opts{display:grid;gap:10px;align-content:start}#av-opts h3{margin-top:4px}#av-opts .swatches{flex-wrap:wrap}
+.av-edit{display:grid;gap:16px}.av-stage{height:250px;border-radius:18px;display:grid;place-items:end center;padding-bottom:10px;background:radial-gradient(ellipse 60% 24% at 50% 94%,rgb(255 240 214/.5),transparent),radial-gradient(ellipse at 50% 0,rgb(var(--led-rgb)/.55),#0B0918 75%)}#av-view{height:232px;width:200px}#av-opts{display:grid;gap:10px;align-content:start}#av-opts h3{margin-top:4px}#av-opts .swatches{flex-wrap:wrap}
+
+.scene canvas.gl{inset:0}.is3d>canvas:not(.gl),.is3d .singer>div,.wait3d>canvas:not(.gl),.wait3d .singer>div{display:none}.scene{touch-action:pan-y;user-select:none;-webkit-user-select:none;background:#030309}.is3d .singer:active{scale:1}
+.fx{position:absolute;z-index:4;left:10px;bottom:8px;display:flex;gap:6px}.fx button{min-height:40px;min-width:52px;padding:0 13px;border-radius:20px;background:rgb(14 10 34/.78);border:1px solid rgb(var(--led-rgb)/.65);color:#fff;font:600 .925rem var(--body)}.fx button:active{background:var(--primary);scale:.94}.no-song .fx{display:none}
+#av-view{touch-action:none;cursor:grab}#av-view canvas{width:100%;height:100%;display:block}
 
 /* ตั้งค่า */
 .sets{display:grid;gap:26px;max-width:760px}.set>div{background:var(--card);border-radius:18px;padding:14px 18px;display:grid;gap:8px}.set h2{font-size:1.05rem;margin-bottom:8px}

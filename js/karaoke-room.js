@@ -68,7 +68,7 @@ export const karaokeView = {
   title: () => 'ห้องคาราโอเกะ',
   render(root) {
     root.innerHTML = `<div class="ktv"><canvas class="ktv-room" aria-hidden="true"></canvas>
-      <div class="scene"><canvas aria-hidden="true"></canvas><button class="singer" aria-label="ตัวละครของฉัน แตะให้ทำท่า"><div></div></button><canvas class="front" aria-hidden="true"></canvas><p class="led" hidden></p></div>
+      <div class="scene"><canvas aria-hidden="true"></canvas><button class="singer" aria-label="ตัวละครของฉัน แตะให้ทำท่า"><div></div></button><canvas class="front" aria-hidden="true"></canvas><p class="led" hidden></p><div class="fx" role="group" aria-label="เอฟเฟกต์เวที">${[['fire', 'พลุ'], ['smoke', 'ควัน'], ['cheer', 'เฮ!'], ['solo', 'โซโล่']].map(([k, n]) => `<button data-action="fx" data-k="${k}">${n}</button>`).join('')}</div></div>
       <header class="ktv-head"><div class="ktv-title"></div><button class="btn small av-btn" data-action="av-open">${icon('user')}ตัวละคร</button><button class="icon-btn fav" data-action="song-fav" id="k-fav"></button></header>
       <div class="yt-slot" id="k-slot" aria-label="วิดีโอ YouTube"></div>
       <div class="ktv-up" id="k-up"></div>

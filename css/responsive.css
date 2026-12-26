@@ -50,4 +50,4 @@
 }
 /* มือถือ: เพลงจากไฟล์มีปุ่มปรับเสียงเพิ่ม กระจายให้พอดีแถว */
 @media(max-width:479px){.ktv:has(#k-mixer:not([hidden])) .deck-tools{justify-content:space-between}}
-@media(min-width:720px){.av-edit{grid-template-columns:200px 1fr}.av-stage{height:min(380px,56dvh);position:sticky;top:0}#av-view{height:min(350px,52dvh);width:calc(min(350px,52dvh)*.52)}.avatar-dlg.sheet{width:680px}}
+@media(min-width:720px){.av-edit{grid-template-columns:240px 1fr}.av-stage{height:min(380px,56dvh);position:sticky;top:0}#av-view{height:min(350px,52dvh);width:240px}.avatar-dlg.sheet{width:680px}}

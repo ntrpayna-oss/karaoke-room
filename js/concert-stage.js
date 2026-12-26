@@ -5,6 +5,20 @@ import { yt, S, place, isFile } from './youtube-player.js';
 import { voiceLevel } from './audio-engine.js';
 import { Avatar } from './avatar.js';
 import { on, onFrame } from './events.js';
+import { settings } from './store.js';
+import { register } from './ui.js';
+import { sfx } from './stage-sound.js';
+
+// เวที 3 มิติ โหลดครั้งแรกตอนเข้าห้องร้อง เครื่องที่ไม่มี WebGL2 ใช้เวที 2 มิติแทน
+let gl = null, failed = false, current = null;
+const can3D = (() => { try { return !!globalThis.WebGL2RenderingContext; } catch { return false; } })();
+async function load3D() {
+  if (gl && gl.quality !== settings.gfx) { gl.r.dispose(); gl.r.forceContextLoss(); gl = null; }
+  if (!gl) { const { Stage3D } = await import('./stage3d.js'); gl = new Stage3D(settings.gfx); }
+  return gl;
+}
+const FX = { fire: ['fire', 'boom'], smoke: ['smoke', 'smoke'], cheer: ['cheer', 'cheer'], solo: ['solo', 'phin'] };
+register({ fx: (el) => current?.fx(el.dataset.k) });
 
 
 // ชุดสีไฟ เปลี่ยนพร้อมกันทั้งเวทีเหมือนมีคนคุมไฟ [สีหลัก, สีรอง]
@@ -40,12 +54,44 @@ export class ConcertStage {
     this.avatar = new Avatar(this.who.firstElementChild);
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.on = false; this.last = 0; this.glow = 0.4; this.t = 0; this.v = 0;
-    this.who.addEventListener('click', () => { this.avatar.react(this.t); this.boom(); });
+    this.who.addEventListener('click', () => { if (!this.moved) this.tap(); });
+    this.dragging(); current = this;
+    if (can3D && !failed) { scene.classList.add('wait3d'); this.start3D(); }
     this.ro = new ResizeObserver(() => this.layout());
     this.ro.observe(scene);
-    this.offs = [on('avatar', () => { this.avatar.set(); this.layout(); }), on('theme', () => this.layout()), onFrame((ms) => this.frame(ms))];
+    this.offs = [on('avatar', () => { this.avatar.set(); this.gl?.setHero(settings.avatar); this.layout(); }), on('theme', () => this.layout()), onFrame((ms) => this.frame(ms))];
   }
-  destroy() { this.ro.disconnect(); this.offs.forEach((f) => f()); }
+  destroy() { this.ro.disconnect(); this.offs.forEach((f) => f()); this.gl?.detach(); this.gl = null; this.dead = true; if (current === this) current = null; }
+  async start3D() {
+    try {
+      const g = await load3D();
+      if (this.dead) return;
+      this.gl = g; this.scene.prepend(g.canvas); g.look.x = g.look.y = 0; g.setHero(settings.avatar);
+      this.scene.classList.add('is3d');
+      this.layout();
+    } catch (e) { failed = true; console.warn('3D stage unavailable, using 2D', e); } finally { this.scene.classList.remove('wait3d'); this.layout(); }
+  }
+  /** ลากบนเวทีเพื่อขยับมุมกล้อง ปล่อยแล้วกล้องกลับเอง */
+  dragging() {
+    let p = null;
+    const end = () => { p = null; if (this.gl) this.gl.look.x = this.gl.look.y = 0; };
+    this.scene.addEventListener('pointerdown', (e) => { if (e.target.closest('.fx')) return; p = [e.clientX, e.clientY]; this.moved = false; });
+    this.scene.addEventListener('pointermove', (e) => { if (!p || !this.gl) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (Math.hypot(dx, dy) > 8) this.moved = true; if (this.moved) { this.gl.look.x = clamp(-dx / 160, -1, 1); this.gl.look.y = clamp(dy / 160, -0.6, 1); } });
+    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) this.scene.addEventListener(n, end);
+  }
+  tap() {
+    if (!this.gl) { this.avatar.react(this.t); this.boom(); return; }
+    const k = this.gl.hero.react(!!this.g?.tall || isFile());
+    this.gl.fx('paper'); this.gl.fx('cheer'); sfx('cheer', 0.7);
+    if (k === 'solo') sfx('phin', 0.6);
+  }
+  /** ปุ่มเอฟเฟกต์: พลุ ควัน เฮ โซโล่ */
+  fx(k) {
+    const [v, s] = FX[k];
+    sfx(s, k === 'cheer' ? 0.95 : 0.8);
+    if (!this.gl) return this.boom();
+    if (v === 'solo') { const h = this.gl.hero; if (h.relief) h.jump = h.t; else { h.move = 'solo'; h.until = h.t + 4.2; } this.gl.fx('cheer'); } else { this.gl.fx(v); if (v === 'cheer') this.gl.fx('paper'); }
+  }
   /** เปิด/ปิดโหมดเวที */
   enable(v) { this.on = v; if (!v) for (const n of [this.slot, this.screen]) n.removeAttribute('style'); this.layout(); }
   /** แตะตัวละคร: พลุควันและคอนเฟตติ */
@@ -60,22 +106,22 @@ export class ConcertStage {
     if (!this.on) return;
     const W = this.scene.clientWidth, H = this.scene.clientHeight;
     if (!W || !H) return;
-    const tall = W / H < 1.05, y = 48, img = !!this.avatar.pic;
+    const tall = W / H < 1.05, y = 48, img = !!this.avatar.pic, deep = !!this.gl, ar = img ? (this.avatar.pic.naturalWidth / this.avatar.pic.naturalHeight || 0.52) / 2 + 0.075 : 0;
     let x, sw, sh, ch, cx, wall, feet;
     if (tall) { // แนวตั้ง: วิดีโออยู่ครึ่งบนของผนังจอ ตัวละครยืนหน้าครึ่งล่าง
       sw = Math.min(W - (W > 600 ? 60 : 0), (H * 0.52 * 16) / 9); sh = Math.max(200, (sw * 9) / 16); x = (W - sw) / 2;
       const room = H - y - sh;
-      feet = H - Math.max(30, room * 0.15);
+      feet = H - Math.max(this.gl ? Math.min(56, room * 0.2) : 30, room * 0.15);
       ch = Math.min(feet - y - sh - 10, W * 1.25); cx = W / 2;
       wall = feet - ch * 0.2;
     } else { // แนวนอน: วิดีโอชิดซ้าย ตัวละครตัวใหญ่ยืนหน้าผนังจอด้านขวา
       feet = H - Math.max(30, H * 0.115);
-      ch = Math.min(H * 0.86, (feet - 46) / 0.955, W * 0.44);
+      ch = Math.min(H * (deep ? 0.76 : 0.86), (feet - 46) / 0.955, W * (deep ? 0.4 : 0.44));
       const over = isFile() ? ch * 0.15 : 0; // เพลงจากไฟล์ไม่มีวิดีโอ YouTube ตัวละครจึงยืนทับหน้าจอได้จริง
-      const l = ch * (img ? 0.27 : 0.185) - over, r = ch * (img ? 0.27 : 0.27);
+      const l = ch * (deep ? (img ? ar : 0.264) : img ? 0.27 : 0.185) - over, r = ch * (deep ? (img ? ar : 0.46) : 0.27);
       sh = clamp(((W - l - r - 14) * 9) / 16, 200, Math.max(200, H * 0.7)); sw = Math.max(200, Math.min((sh * 16) / 9, W - l - r - 8));
       const free = W - l - r - sw;
-      x = free * 0.5; cx = x + sw + l + free * 0.16;
+      x = free * 0.5; cx = x + sw + l + (deep ? 0 : free * 0.16);
       wall = y + sh + Math.max(8, H * 0.018);
     }
     const box = { left: `${Math.round(x)}px`, top: `${y}px`, width: `${Math.round(sw)}px`, height: `${Math.round(sh)}px` };
@@ -86,6 +132,8 @@ export class ConcertStage {
     const r = Math.min(1.5, devicePixelRatio), fy = Math.ceil(y + sh + 3);
     this.g = { W, H, x, y, sw, sh, ch, cx, wall, feet, tall, fy };
     this.r = r;
+    if (this.gl) { this.gl.layout({ ...this.g, file: isFile() }); place(); return; }
+    if (this.scene.classList.contains('wait3d')) { place(); return; }
     this.cv.width = Math.round(W * r); this.cv.height = Math.round(H * r);
     this.fv.style.top = `${fy}px`; this.fv.style.height = `${H - fy}px`;
     this.fv.width = Math.round(W * r); this.fv.height = Math.max(1, Math.round((H - fy) * r));
@@ -200,16 +248,20 @@ export class ConcertStage {
   }
 
   frame(ms) {
-    if (!this.on || !this.g || ms - this.last < 30) return; // ราว 30 ภาพต่อวินาที
-    const dt = Math.min(0.1, (ms - this.last) / 1000);
+    if (!this.on || !this.g || this.scene.classList.contains('wait3d')) return;
+    if (ms - this.last < (this.gl && this.gl.level > 0 ? 14 : 30)) return; // 3 มิติ 60 ภาพ, ประหยัด 30 ภาพต่อวินาที
+    const gap = ms - this.last, dt = Math.min(0.1, gap / 1000);
     this.last = ms;
     const live = yt.state === S.PLAYING;
     if (this.calm.matches && this.still === live) { this.sing(live); return; }
     this.still = live;
     this.t += dt;
+    if (live && !this.wasLive && this.t - (this.hail ?? -99) > 25) { this.hail = this.t; sfx('cheer', 0.55); this.gl?.fx('paper'); this.gl?.fx('cheer'); } // เปิดเพลง คนดูเฮรับ
+    this.wasLive = live;
     this.glow += ((live ? 1 : 0.38) - this.glow) * 0.05;
     const v = this.sing(live);
     this.v += (v - this.v) * 0.3;
+    if (this.gl) { this.gl.frame(dt, live && !this.calm.matches, this.calm.matches ? 0 : v, gap); return; }
     this.avatar.draw(this.t, this.calm.matches ? 0 : v, live && !this.calm.matches);
     this.paint(this.t, dt);
   }
@@ -308,3 +360,5 @@ export class ConcertStage {
     }
   }
 }
+/** สถานะเวที 3 มิติ (ใช้ตรวจสอบ) */
+export const stage3D = () => gl;
