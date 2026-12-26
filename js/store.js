@@ -1,0 +1,107 @@
+// ข้อมูลที่โหลดไว้ในหน่วยความจำ และการบันทึกลงฐานข้อมูล
+import * as db from './database.js';
+import { emit } from './events.js';
+
+export const songs = new Map();
+export const playlists = new Map();
+
+export const LYRIC_COLORS = { white: '#FFFFFF', violet: '#D8B4FE', gold: '#FFD88A', mint: '#9CF0CB', rose: '#FFB3CB' };
+export const DEFAULTS = {
+  theme: 'midnight', // midnight | oled | ruby
+  lyricsSize: 1,
+  lyricsColor: 'white',
+  lyricsOffset: 0,
+  layout: 'video', // video | lyrics
+  volume: 80,
+  sort: 'added',
+};
+export const settings = { ...DEFAULTS };
+
+/** รับเฉพาะค่าที่รู้จักและอยู่ในช่วงที่ถูกต้อง */
+export function cleanSettings(v = {}) {
+  const pick = (k, ok) => (ok(v?.[k]) ? v[k] : DEFAULTS[k]);
+  const range = (a, b) => (x) => Number.isFinite(x) && x >= a && x <= b;
+  const one = (...o) => (x) => o.includes(x);
+  return {
+    theme: pick('theme', one('midnight', 'oled', 'ruby')),
+    lyricsSize: pick('lyricsSize', range(0.7, 1.5)),
+    lyricsColor: pick('lyricsColor', one(...Object.keys(LYRIC_COLORS))),
+    lyricsOffset: pick('lyricsOffset', range(-10, 10)),
+    layout: pick('layout', one('video', 'lyrics')),
+    volume: pick('volume', range(0, 100)),
+    sort: pick('sort', one('added', 'title', 'artist', 'plays', 'recent')),
+  };
+}
+
+const LS = 'karaoke-room:yt';
+export const readLocal = () => { try { return JSON.parse(localStorage.getItem(LS)) ?? {}; } catch { return {}; } };
+export const writeLocal = (patch) => { try { localStorage.setItem(LS, JSON.stringify({ ...readLocal(), ...patch })); } catch { /* โหมดส่วนตัว */ } };
+export const clearLocal = () => { try { localStorage.removeItem(LS); } catch { /* - */ } };
+
+export async function loadAll() {
+  const [s, p, st] = await Promise.all(db.STORES.map(db.getAll));
+  for (const [map, rows] of [[songs, s], [playlists, p]]) {
+    map.clear();
+    for (const row of rows) map.set(row.id, row);
+  }
+  Object.assign(settings, cleanSettings(Object.fromEntries(st.map((x) => [x.key, x.value]))));
+  writeLocal({ theme: settings.theme });
+}
+export async function setSetting(key, value) {
+  settings[key] = value;
+  if (key === 'theme') writeLocal({ theme: value });
+  await db.put('settings', { key, value });
+}
+
+// ---------- เพลง ----------
+export const findByVideo = (videoId) => [...songs.values()].find((s) => s.videoId === videoId);
+
+export async function addSong(song) {
+  if (findByVideo(song.videoId)) throw new db.DBError('duplicate');
+  const row = db.validate('songs', { ...song, id: db.newId(), addedAt: Date.now() });
+  await db.put('songs', row);
+  songs.set(row.id, row);
+  emit('songs');
+  return row;
+}
+/** quiet = ไม่ต้องวาดรายการใหม่ */
+export async function updateSong(id, patch, { quiet } = {}) {
+  const cur = songs.get(id);
+  if (!cur) return null;
+  const row = db.validate('songs', { ...cur, ...patch });
+  const twin = findByVideo(row.videoId);
+  if (twin && twin.id !== id) throw new db.DBError('duplicate');
+  await db.put('songs', row);
+  songs.set(id, row);
+  if (!quiet) emit('songs', { id, keys: Object.keys(patch) });
+  return row;
+}
+export async function deleteSong(id) {
+  const touched = [...playlists.values()].filter((p) => p.songIds.includes(id)).map((p) => ({ ...p, songIds: p.songIds.filter((i) => i !== id) }));
+  await db.write(['songs', 'playlists'], (s) => { s.songs.delete(id); for (const p of touched) s.playlists.put(p); });
+  songs.delete(id);
+  for (const p of touched) playlists.set(p.id, p);
+  emit('songs:deleted', [id]);
+  emit('songs');
+}
+
+// ---------- เพลย์ลิสต์ ----------
+export async function savePlaylist(p) {
+  const row = db.validate('playlists', { ...p, updatedAt: Date.now() });
+  await db.put('playlists', row);
+  playlists.set(row.id, row);
+  emit('playlists');
+  return row;
+}
+export async function deletePlaylist(id) {
+  await db.write('playlists', (s) => s.playlists.delete(id));
+  playlists.delete(id);
+  emit('playlists');
+}
+
+export async function clearEverything() {
+  await db.write(db.STORES, (s) => { for (const k in s) s[k].clear(); });
+  songs.clear(); playlists.clear();
+  Object.assign(settings, DEFAULTS);
+  clearLocal();
+}

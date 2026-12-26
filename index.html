@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="midnight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>KARAOKE ROOM</title>
+<meta name="description" content="ห้องคาราโอเกะส่วนตัว: วางลิงก์ YouTube เก็บเป็นคลังเพลง แล้วร้องพร้อมเนื้อเพลงที่ซิงก์ตามวิดีโอ">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<meta name="theme-color" content="#090B14">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
+<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./css/responsive.css">
+<script>
+  // ใช้ธีมล่าสุดทันที ไม่ให้จอกะพริบ
+  try { const u = JSON.parse(localStorage.getItem('karaoke-room:yt')) || {}; if (u.theme) document.documentElement.dataset.theme = u.theme; } catch {}
+</script>
+</head>
+<body class="booting">
+<a class="skip" href="#view" onclick="event.preventDefault();document.getElementById('view').focus()">ข้ามไปเนื้อหา</a>
+<div class="splash" role="status"><img src="./assets/icons/icon.svg" alt="" width="96" height="96"><b>KARAOKE ROOM</b><span id="boot-note">กำลังเปิดห้อง</span></div>
+<nav id="nav" aria-label="เมนูหลัก"></nav>
+<main id="view" tabindex="-1"></main>
+<div id="stage" data-at="off"></div>
+<div id="net" role="status" hidden></div>
+<aside id="mini" aria-label="เครื่องเล่น" hidden></aside>
+<div id="update" role="status" hidden></div>
+<div id="toasts" popover="manual"></div>
+<noscript><p style="padding:2rem;color:#fff">แอปนี้ต้องเปิดใช้ JavaScript</p></noscript>
+<script>
+  if (location.protocol === 'file:') document.getElementById('boot-note').textContent = 'YouTube เล่นได้เมื่อเปิดแอปผ่านเว็บ (https://) เท่านั้น ดูวิธีนำขึ้นโฮสต์ฟรีใน README';
+</script>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
