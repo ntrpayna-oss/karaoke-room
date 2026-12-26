@@ -1,5 +1,5 @@
 /* มือถือแนวตั้งเป็นค่าเริ่มต้นใน style.css ไฟล์นี้ขยายไปแท็บเล็ต เดสก์ท็อป และมือถือแนวนอน */
-@media(max-width:379px){.results .cover{width:88px}body{--pad:14px}.song-time,.song .badge{display:none}.cover{width:72px}.btn{padding-inline:14px}#nav{padding-inline:2px}#nav a{font-size:.7rem}.ktv-deck{padding-inline:10px}.stamp{width:70px}}
+@media(max-width:379px){body{--pad:14px}.song-time,.song .badge{display:none}.cover{width:72px}.btn{padding-inline:14px}#nav{padding-inline:2px}#nav a{font-size:.7rem}.ktv-deck{padding-inline:10px}.stamp{width:70px}}
 @media(max-width:359px){.order,.link-form{flex-wrap:wrap}.link-form .btn{flex:1}.link-box{flex:1 0 100%}}
 
 /* แท็บเล็ตแนวตั้งขึ้นไป + มือถือแนวนอน: เมนูด้านข้าง */
@@ -8,8 +8,6 @@
   body{--pad:28px}
   #nav{inset:0 auto 0 0;width:var(--nav-w);height:auto;flex-direction:column;justify-content:flex-start;gap:4px;padding:calc(16px + env(safe-area-inset-top)) 8px 16px env(safe-area-inset-left);border:0;border-right:1px solid rgb(255 255 255/.06);overflow-y:auto;scrollbar-width:none}
   #nav a{flex:none;min-height:62px;text-align:center}
-  #nav .wide{display:flex}
-  .results .cover{width:150px}
   #nav .brand{display:flex;min-height:56px;margin-bottom:8px}#nav .brand b{display:none}
   #nav [aria-current]:not(.main){background:rgb(var(--led-rgb)/.16)}
   #mini{left:calc(var(--nav-w) + 16px);right:16px;bottom:14px;height:68px;padding-inline:12px}#mini .wide{display:grid}

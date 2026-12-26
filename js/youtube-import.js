@@ -124,10 +124,18 @@ export function openEdit(id) {
 }
 
 register({
+  'add-open': () => {
+    const d = openDialog({
+      title: 'เพิ่มเพลงจาก YouTube', cls: 'small',
+      body: `${linkForm('dlg')}<p class="hint">ใช้ลิงก์ youtube.com/watch, youtu.be หรือ youtube.com/shorts ได้</p>`,
+    });
+    $('input', d).focus();
+  },
   'add-submit': async (form) => {
     const i = form.elements.link;
-    const { submitQuery } = await import('./youtube-search.js');
-    if (await submitQuery(i.value)) i.value = '';
+    if (!await openAdd(i.value)) return i.select();
+    i.value = '';
+    form.closest('dialog')?.close();
   },
   'add-paste': async (el) => {
     const i = el.closest('form').elements.link;
@@ -138,4 +146,4 @@ register({
   },
   'song-edit': (el) => { el.closest('dialog')?.close(); openEdit(el.dataset.id); },
 });
-export const linkForm = (id) => `<form class="link-form" data-submit="add-submit"><label class="link-box">${icon('search')}<input name="link" id="link-${id}" type="text" enterkeyhint="search" autocomplete="off" placeholder="ชื่อเพลง หรือวางลิงก์" aria-label="ค้นหาใน YouTube หรือวางลิงก์"><button type="button" class="icon-btn" data-action="add-paste" aria-label="วางจากคลิปบอร์ด">${icon('paste')}</button></label><button class="btn primary">ค้นหา</button></form>`;
+export const linkForm = (id) => `<form class="link-form" data-submit="add-submit"><label class="link-box">${icon('link')}<input name="link" id="link-${id}" inputmode="url" autocomplete="off" placeholder="วางลิงก์ YouTube" aria-label="ลิงก์ YouTube"><button type="button" class="icon-btn" data-action="add-paste" aria-label="วางจากคลิปบอร์ด">${icon('paste')}</button></label><button class="btn primary">เพิ่มเพลง</button></form>`;

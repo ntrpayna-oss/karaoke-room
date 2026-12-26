@@ -185,12 +185,6 @@ body[data-view=karaoke] #toasts,body[data-view=lyrics] #toasts{inset:calc(var(--
 .song-text small.bad{color:#FF9DB0}.cover.blank{display:grid;place-items:center;color:var(--muted)}.chip small{color:var(--muted);margin-left:4px}
 .cover.stack{overflow:visible;box-shadow:0 -5px 0 -2px var(--card2),0 -10px 0 -4px var(--card)}.cover.stack svg,.cover.stack img{border-radius:14px}
 
-/* ค้นหา YouTube */
-#nav .wide{display:none}
-.song-text.two b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}.results .cover{width:112px}.results .song{contain-intrinsic-size:auto 76px}
-.more{padding:16px 0}.yt-terms{margin-top:22px}.setup{margin-bottom:18px}.setup .link-form{margin:6px 0 0}.setup .steps{margin-block:4px;line-height:1.7}
-.copy{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent);max-width:100%}.copy code{background:var(--bg2);padding:4px 10px;border-radius:8px;overflow-wrap:anywhere;text-align:left}.copy .i{width:18px;height:18px}
-
 /* ห้องคาราโอเกะ */
 body[data-view=karaoke] .page,body[data-view=lyrics] .page{padding:0;max-width:none}
 body[data-view=karaoke] #view,body[data-view=lyrics] #view{padding-bottom:0}

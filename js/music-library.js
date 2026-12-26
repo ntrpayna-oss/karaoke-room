@@ -65,7 +65,7 @@ export const libraryView = {
       $('.tools', root).hidden = !songs.size;
       $('#lib-count', root).textContent = songs.size ? `${list.length} เพลง` : '';
       stopLazy = lazyList($('#lib-list', root), list, (s) => songRow(s, { list: 'library' }));
-      $('#lib-empty', root).innerHTML = !songs.size ? empty('library', 'คลังเพลงยังว่างอยู่', 'ค้นหาเพลงจาก YouTube แล้วแตะร้องได้เลย เพลงจะเก็บไว้ที่นี่ให้เอง', linkForm('lib'))
+      $('#lib-empty', root).innerHTML = !songs.size ? empty('library', 'คลังเพลงยังว่างอยู่', 'คัดลอกลิงก์คลิปคาราโอเกะจาก YouTube แล้ววางที่นี่ เก็บเป็นคลังของคุณเอง', linkForm('lib'))
         : !list.length ? empty('search', 'ไม่พบเพลง', 'ลองเปลี่ยนคำค้นหรือตัวกรอง') : '';
     };
     paint();
@@ -126,7 +126,7 @@ export const homeView = {
       const f = featured(), body = $('#home-body', root);
       $('#home-find', root).hidden = !f;
       if (!f) {
-        body.innerHTML = `<div class="stage-card void"><div class="stage-art">${roomSVG()}<div class="stage-screen blank">${icon('karaoke')}</div></div><div class="stage-info"><h2>ค้นหาเพลงแรกของคุณ</h2><p>พิมพ์ชื่อเพลงหรือชื่อนักร้อง แอปจะค้นใน YouTube ให้</p>${linkForm('home')}</div></div>`;
+        body.innerHTML = `<div class="stage-card void"><div class="stage-art">${roomSVG()}<div class="stage-screen blank">${icon('karaoke')}</div></div><div class="stage-info"><h2>วางลิงก์เพลงแรกของคุณ</h2><p>คัดลอกลิงก์คลิปคาราโอเกะจากปุ่ม “แชร์” ใน YouTube แล้ววางที่นี่</p>${linkForm('home')}</div></div>`;
         return;
       }
       const rc = homeLists.recent(), fv = homeLists.favHome(), cats = categories();
@@ -148,7 +148,7 @@ export const homeView = {
       if (!on) return;
       const r = searchSongs(q).slice(0, 30);
       shown = r.map((s) => s.id);
-      box.innerHTML = r.length ? `<ul class="songs">${r.map((s) => songRow(s, { list: 'library' })).join('')}</ul>` : empty('search', 'ไม่พบเพลงในคลัง', 'ลองคำอื่น หรือค้นหาใน YouTube', ADD(''));
+      box.innerHTML = r.length ? `<ul class="songs">${r.map((s) => songRow(s, { list: 'library' })).join('')}</ul>` : empty('search', 'ไม่พบเพลงในคลัง', 'ลองคำอื่น หรือเพิ่มจากลิงก์ YouTube', ADD(''));
     };
     paint();
     const again = () => { paint(); const q = $('#home-find input', root).value; if (q.trim()) this.search(q); };
