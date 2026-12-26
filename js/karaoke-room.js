@@ -7,6 +7,7 @@ import { on, emit } from './events.js';
 import { $, $$, esc, time, cover, register, toast, openDialog, sortable, empty, slider, paintRange } from './ui.js';
 import { icon } from './icons.js';
 import { orderKeys } from './playlist.js';
+import { ConcertStage } from './concert-stage.js';
 
 // ---------- ไฟ LED ในห้อง: กรอบแสงแผ่ออกจากจอ (วาดครั้งเดียวต่อขนาดจอ แสงหายใจด้วย CSS) ----------
 class Room {
@@ -68,7 +69,8 @@ export const karaokeView = {
   title: () => 'ห้องคาราโอเกะ',
   render(root) {
     root.innerHTML = `<div class="ktv"><canvas class="ktv-room" aria-hidden="true"></canvas>
-      <header class="ktv-head"><div class="ktv-title"></div><button class="icon-btn fav" data-action="song-fav" id="k-fav"></button></header>
+      <div class="scene"><canvas aria-hidden="true"></canvas><button class="singer" aria-label="ตัวละครของฉัน แตะให้ทำท่า"><div></div></button><p class="led" hidden></p></div>
+      <header class="ktv-head"><div class="ktv-title"></div><button class="btn small av-btn" data-action="av-open">${icon('user')}ตัวละคร</button><button class="icon-btn fav" data-action="song-fav" id="k-fav"></button></header>
       <div class="yt-slot" id="k-slot" aria-label="วิดีโอ YouTube"></div>
       <div class="ktv-up" id="k-up"></div>
       <div class="ktv-stage"><div class="ktv-issue" id="k-issue" role="alert" hidden></div><div class="lyrics" id="lyrics" tabindex="0" aria-label="เนื้อเพลง"></div><div class="ktv-note" id="k-note"></div></div>
@@ -82,14 +84,14 @@ export const karaokeView = {
     const room = new Room($('.ktv-room', root), () => ({ stage: $('.ktv-stage', root), title: $('.ktv-title h1', root) ?? $('.ktv-title', root), video: settings.layout === 'video' && slot.offsetWidth ? slot : null }));
     const ly = new LyricsView($('#lyrics', root), () => offsetOf(player.id));
     let shown;
+    const concert = new ConcertStage(ktv, { scene: $('.scene', root), slot, lyrics: $('.ktv-stage', root), led: $('.led', root) });
 
     const paintSong = () => {
       const s = player.song;
       ktv.classList.toggle('no-song', !s);
       const file = s?.kind === 'file';
       $('#k-mixer', root).hidden = !file;
-      $('#k-layout', root).hidden = file;
-      ktv.dataset.layout = file ? 'audio' : settings.layout;
+      paintLayout();
       $('.ktv-title', root).innerHTML = s ? `<h1>${esc(s.title)}</h1><p>${esc(s.artist || 'ไม่ระบุนักร้อง')}</p>` : `<h1>${this.title()}</h1>`;
       for (const id of ['k-edit', 'k-display', 'k-seek', 'k-layout']) $('#' + id, root).disabled = !s;
       const fav = $('#k-fav', root);
@@ -147,15 +149,17 @@ export const karaokeView = {
       $('#k-end', root).textContent = time(d);
     };
     const paintLayout = () => {
-      ktv.dataset.layout = player.song?.kind === 'file' ? 'audio' : settings.layout;
-      const b = $('#k-layout', root), other = settings.layout === 'video' ? 'lyrics' : 'video';
-      b.innerHTML = icon(other === 'lyrics' ? 'layoutLyrics' : 'layout');
-      const label = other === 'lyrics' ? 'สลับเป็นโหมดเนื้อเพลง' : 'สลับเป็นโหมดวิดีโอ';
+      const mode = layoutNow(), next = nextLayout();
+      ktv.dataset.layout = mode;
+      const b = $('#k-layout', root);
+      b.innerHTML = icon({ stage: 'stage', video: 'layout', lyrics: 'layoutLyrics' }[next]);
+      const label = { stage: 'สลับเป็นเวทีคอนเสิร์ต', video: 'สลับเป็นโหมดวิดีโอ', lyrics: 'สลับเป็นโหมดเนื้อเพลง' }[next];
+      concert.enable(mode === 'stage');
       b.setAttribute('aria-label', label); b.title = label;
       place(); room.draw(); ly.center(false);
     };
     const paintFull = () => { const f = isFull(), b = $('#k-full', root); b.innerHTML = icon(f ? 'exitFull' : 'fullscreen'); b.setAttribute('aria-label', f ? 'ออกจากเต็มจอ' : 'เต็มจอ'); };
-    paintLayout(); paintSong(); paintFull();
+    paintSong(); paintFull();
     const offs = [
       watchSlot(slot, ktv), on('player:song', paintSong), on('player:state', paintState), on('player:time', paintTime), on('player:queue', paintUp),
       on('songs', (e) => { if (!e?.id || e.id === player.id) paintSong(); else paintUp(); }),
@@ -163,9 +167,13 @@ export const karaokeView = {
       on('volume', () => { const v = $('#k-vol', root); v.value = settings.volume; paintRange(v); }),
     ];
     player.prepare();
-    return () => { offs.forEach((f) => f()); room.destroy(); ly.destroy(); };
+    return () => { offs.forEach((f) => f()); room.destroy(); ly.destroy(); concert.destroy(); };
   },
 };
+
+/** เพลงจากไฟล์ไม่มีวิดีโอ โหมดวิดีโอ/เนื้อเพลงจึงเป็นจอเนื้อเพลงใหญ่เหมือนกัน */
+const layoutNow = () => (settings.layout === 'stage' || player.song?.kind !== 'file' ? settings.layout : 'audio');
+const nextLayout = () => (player.song?.kind === 'file' ? (settings.layout === 'stage' ? 'lyrics' : 'stage') : { stage: 'video', video: 'lyrics', lyrics: 'stage' }[settings.layout]);
 
 // ---------- เต็มจอ ----------
 const isFull = () => !!document.fullscreenElement || document.body.classList.contains('immersive');
@@ -247,7 +255,7 @@ register({
   volume: (el) => { paintRange(el); return player.setVolume(+el.value, false); },
   'volume-save': (el) => player.setVolume(+el.value),
   fullscreen: toggleFullscreen,
-  'k-layout': async () => { await setSetting('layout', settings.layout === 'video' ? 'lyrics' : 'video'); emit('layout'); },
+  'k-layout': async () => { await setSetting('layout', nextLayout()); emit('layout'); },
   'k-display': () => openDialog({ title: 'การแสดงเนื้อเพลง', cls: 'small glass', body: `<div class="live-offset">${offsetHTML()}</div>${lookHTML()}` }),
   'offset-step': async (el) => {
     const s = player.song, by = +el.dataset.by;
@@ -265,7 +273,7 @@ register({
 });
 
 // ---------- คีย์ลัด ----------
-export const SHORTCUTS = [['Space', 'เล่น / พัก'], ['← →', 'ถอย / ข้าม 5 วินาที'], ['↑ ↓', 'เสียงดังขึ้น / เบาลง (ในห้องร้อง)'], ['N / P', 'เพลงถัดไป / ก่อนหน้า'], ['L', 'สลับโหมดวิดีโอ / เนื้อเพลง'], ['F', 'เต็มจอ'], ['/', 'ค้นหาเพลง']];
+export const SHORTCUTS = [['Space', 'เล่น / พัก'], ['← →', 'ถอย / ข้าม 5 วินาที'], ['↑ ↓', 'เสียงดังขึ้น / เบาลง (ในห้องร้อง)'], ['N / P', 'เพลงถัดไป / ก่อนหน้า'], ['L', 'สลับเวที / วิดีโอ / เนื้อเพลง'], ['F', 'เต็มจอ'], ['/', 'ค้นหาเพลง']];
 export function installKeyboard() {
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
@@ -278,7 +286,7 @@ export function installKeyboard() {
       ArrowUp: () => { if (range || !room) return false; player.setVolume(settings.volume + 5); },
       ArrowDown: () => { if (range || !room) return false; player.setVolume(settings.volume - 5); },
       KeyN: () => player.next(), KeyP: () => player.prev(), KeyF: toggleFullscreen,
-      KeyL: () => { if (!room || player.song.kind === 'file') return false; $('#k-layout')?.click(); },
+      KeyL: () => { if (!room) return false; $('#k-layout')?.click(); },
       Slash: () => { if ($('.search input')) $('.search input').focus(); else location.hash = '#/library'; },
     };
     if (!map[k] || (e.repeat && !k.startsWith('Arrow'))) return;

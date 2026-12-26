@@ -109,5 +109,16 @@ export function setSource(blob) {
   if (url) el.src = url; else { el.removeAttribute('src'); el.load(); }
   if (old) URL.revokeObjectURL(old);
 }
+let bins = new Uint8Array(0);
+/** ความดังย่านเสียงร้อง 0-1 ใช้ขยับปากตัวละคร */
+export function voiceLevel() {
+  if (!g || el.paused) return 0;
+  if (bins.length !== g.meter.frequencyBinCount) bins = new Uint8Array(g.meter.frequencyBinCount);
+  g.meter.getByteFrequencyData(bins);
+  const hz = ctx.sampleRate / g.meter.fftSize, a = Math.floor(300 / hz), b = Math.ceil(3000 / hz);
+  let sum = 0;
+  for (let i = a; i < b; i++) sum += bins[i];
+  return Math.max(0, Math.min(1, (sum / (b - a) / 255 - 0.28) * 2.4));
+}
 /** เวลาที่ได้ยินจริง หักดีเลย์ลำโพง/บลูทูธที่เบราว์เซอร์รายงาน */
 export const audibleTime = () => Math.max(0, el.currentTime - (el.paused ? 0 : Math.min(0.5, ctx?.outputLatency || 0) * el.playbackRate));

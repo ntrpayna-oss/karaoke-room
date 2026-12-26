@@ -9,7 +9,7 @@ import { $, esc, date, slider, register, toast, openDialog, confirmDialog, pickF
 import { icon } from './icons.js';
 
 const THEMES = { midnight: 'มิดไนท์', oled: 'ดำสนิท', ruby: 'ห้องทับทิม' };
-const LAYOUTS = { video: 'วิดีโอใหญ่', lyrics: 'เนื้อเพลงใหญ่' };
+const LAYOUTS = { stage: 'เวที', video: 'วิดีโอ', lyrics: 'เนื้อเพลง' };
 export function applyTheme() {
   document.documentElement.dataset.theme = settings.theme;
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -30,7 +30,7 @@ export const settingsView = {
       root.innerHTML = `<header class="page-head"><h1>${this.title()}</h1></header><div class="sets">
       ${card('หน้าตา', seg('ธีม', 'theme', THEMES) + '<div id="set-install"></div>')}
       ${card('เนื้อเพลง', `<p class="ly-sample" aria-hidden="true">ตัวอย่างเนื้อเพลง</p>${lookHTML()}${slider({ id: 'gl-off', label: 'เลื่อนเวลาเนื้อเพลงทุกเพลง', min: -5, max: 5, step: 0.1, value: settings.lyricsOffset, fmt: sec, input: 'set-offset', change: 'set-offset-save' })}<p class="hint">+ ขึ้นช้าลง, − ขึ้นเร็วขึ้น ใช้ชดเชยลำโพงบลูทูธที่เสียงมาช้า ปรับเฉพาะเพลงได้ในห้องร้อง</p>`)}
-      ${card('ห้องร้อง', seg('เลย์เอาต์เริ่มต้น', 'layout', LAYOUTS) + slider({ id: 'set-vol', label: 'ระดับเสียงเริ่มต้น', min: 0, max: 100, step: 1, value: settings.volume, fmt: (v) => `${v}%`, input: 'set-volume', change: 'volume-save' }))}
+      ${card('ห้องร้อง', `<button class="set-link" data-action="av-open">${icon('user')}<span>ตัวละครของฉัน<small>แต่งตัว หรือใช้รูปตัวละครของคุณ</small></span></button>` + seg('เลย์เอาต์เริ่มต้น', 'layout', LAYOUTS) + slider({ id: 'set-vol', label: 'ระดับเสียงเริ่มต้น', min: 0, max: 100, step: 1, value: settings.volume, fmt: (v) => `${v}%`, input: 'set-volume', change: 'volume-save' }))}
       ${card('สำรองและกู้คืน', `<p class="hint">ไฟล์ JSON เก็บชื่อเพลง ลิงก์ YouTube เนื้อเพลงพร้อมเวลา เพลย์ลิสต์ เพลงโปรด และการตั้งค่า ไม่มีไฟล์วิดีโอหรือเสียง ให้เก็บไฟล์เพลงต้นฉบับไว้ด้วย</p><div class="row wrap"><button class="btn" data-action="backup">${icon('download')}สำรองข้อมูล</button><button class="btn" data-action="restore">${icon('upload')}กู้คืนข้อมูล</button></div>`)}
       ${card('คีย์ลัด', `<dl class="keys-list">${SHORTCUTS.map(([k, v]) => `<div><dt><kbd>${k}</kbd></dt><dd>${v}</dd></div>`).join('')}</dl>`)}
       ${card('ล้างข้อมูล', `<p class="hint">ในเครื่องนี้มี ${songs.size} เพลง และ ${playlists.size} เพลย์ลิสต์</p><button class="btn danger" data-action="wipe">${icon('trash')}ล้างข้อมูลทั้งหมด</button><div id="set-legacy"></div>`)}

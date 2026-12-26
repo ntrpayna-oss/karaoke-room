@@ -11,13 +11,19 @@ export const DEFAULTS = {
   lyricsSize: 1,
   lyricsColor: 'white',
   lyricsOffset: 0,
-  layout: 'video', // video | lyrics
+  layout: 'stage', // stage | video | lyrics
+  avatar: { kind: 'drawn', skin: '#F2C6A0', hair: 'side', hairColor: '#1B1620', top: 'jacket', topColor: '#7440E8', pantsColor: '#1A1D30', glasses: false, image: '' },
   volume: 80,
   mix: { bass: 0, mid: 0, treble: 0, echo: 0, reverb: 0 },
   sort: 'added',
 };
 export const settings = { ...DEFAULTS };
 
+function cleanAvatar(a) {
+  const d = DEFAULTS.avatar, color = (k) => (/^#[0-9A-Fa-f]{3,6}$/.test(a?.[k]) ? a[k] : d[k]), one = (k, ...o) => (o.includes(a?.[k]) ? a[k] : d[k]);
+  const image = typeof a?.image === 'string' && a.image.length < 2000000 && /^data:image\/(webp|png);base64,[\w+/=]+$/.test(a.image) ? a.image : '';
+  return { kind: a?.kind === 'image' && image ? 'image' : 'drawn', skin: color('skin'), hair: one('hair', 'short', 'side', 'long', 'bun', 'spike', 'cap'), hairColor: color('hairColor'), top: one('top', 'jacket', 'tee', 'suit', 'dress'), topColor: color('topColor'), pantsColor: color('pantsColor'), glasses: !!a?.glasses, image };
+}
 /** รับเฉพาะค่าที่รู้จักและอยู่ในช่วงที่ถูกต้อง */
 export function cleanSettings(v = {}) {
   const pick = (k, ok) => (ok(v?.[k]) ? v[k] : DEFAULTS[k]);
@@ -28,7 +34,8 @@ export function cleanSettings(v = {}) {
     lyricsSize: pick('lyricsSize', range(0.7, 1.5)),
     lyricsColor: pick('lyricsColor', one(...Object.keys(LYRIC_COLORS))),
     lyricsOffset: pick('lyricsOffset', range(-10, 10)),
-    layout: pick('layout', one('video', 'lyrics')),
+    layout: pick('layout', one('stage', 'video', 'lyrics')),
+    avatar: cleanAvatar(v?.avatar),
     mix: Object.fromEntries(Object.keys(DEFAULTS.mix).map((k) => { const n = v?.mix?.[k], fx = k === 'echo' || k === 'reverb'; return [k, Number.isFinite(n) && n >= (fx ? 0 : -12) && n <= (fx ? 1 : 12) ? n : 0]; })),
     volume: pick('volume', range(0, 100)),
     sort: pick('sort', one('added', 'title', 'artist', 'plays', 'recent')),

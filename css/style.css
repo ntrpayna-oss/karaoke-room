@@ -173,6 +173,7 @@ body[data-view=karaoke] #mini,body[data-view=lyrics] #mini{display:none}
 /* dialog และ toast หลบวิดีโอเสมอ */
 body[data-view=karaoke] .sheet,body[data-view=lyrics] .sheet{margin:auto auto 0;border-radius:24px 24px 0 0;max-height:max(300px,calc(100dvh - var(--vid-b,0px) - 8px))}
 body[data-view=karaoke] .sheet::backdrop,body[data-view=lyrics] .sheet::backdrop,.docked .sheet::backdrop{background:none}
+body .avatar-dlg.sheet{max-height:92dvh;height:92dvh}
 body[data-view=karaoke] .sheet,body[data-view=lyrics] .sheet,.docked .sheet{box-shadow:0 -10px 60px rgb(0 0 0/.7),0 0 0 1px var(--line)}
 .docked .sheet{margin:20px auto auto;max-height:calc(100dvh - 330px)}.docked .sheet.tall{height:calc(100dvh - 330px)}
 body[data-view=karaoke] #toasts,body[data-view=lyrics] #toasts{inset:calc(var(--vid-b,0px) + 10px) 0 auto}.docked #toasts{inset:16px 0 auto}
@@ -231,6 +232,19 @@ body[data-view=karaoke] #view,body[data-view=lyrics] #view{padding-bottom:0}
 .toggle{display:flex;width:100%;gap:16px;align-items:center;justify-content:space-between;text-align:left;min-height:56px}.toggle.big{background:rgb(var(--led-rgb)/.2);border-radius:16px;padding:12px 16px;font-weight:600;font-size:1.1rem}.toggle small{display:block;color:#C9CAD8;font-size:.85rem;font-weight:400}
 .toggle i{width:52px;height:30px;flex:none;border-radius:15px;background:#3A4066;position:relative;transition:background .2s}.toggle i::after{content:"";position:absolute;width:24px;height:24px;top:3px;left:3px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}.toggle[aria-checked=true] i{background:var(--primary)}.toggle[aria-checked=true] i::after{transform:translateX(22px)}
 .mixer{display:grid;gap:14px}.faders{display:grid;gap:8px 26px}.mixer .stepper{margin:0}
+
+/* เวทีคอนเสิร์ต */
+.scene,.av-btn{display:none}.ktv[data-layout=stage] .av-btn{display:inline-flex;background:rgb(12 10 28/.75);flex:none}.ktv[data-layout=stage] .ktv-room{display:none}
+.ktv[data-layout=stage]{grid-template:"scene" minmax(0,1fr) "deck" auto/minmax(0,1fr)!important}
+.ktv[data-layout=stage] .scene{display:block;grid-area:scene;position:relative;overflow:hidden}.scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.ktv[data-layout=stage] .ktv-head{grid-area:scene;align-self:start;z-index:2;padding:4px 8px 0 14px;height:44px;flex-direction:row!important;align-items:center!important;width:auto!important}.ktv[data-layout=stage] .ktv-title{flex:1!important;width:auto!important}.ktv[data-layout=stage] .ktv-title h1{font-size:1rem;white-space:nowrap;display:block;text-shadow:0 1px 6px #000}.ktv[data-layout=stage] .ktv-title p,.ktv[data-layout=stage] .ktv-up{display:none!important}
+.ktv[data-layout=stage] .yt-slot,.ktv[data-layout=stage] .ktv-stage{grid-area:scene;position:absolute;margin:0!important;max-height:none;min-height:0;aspect-ratio:auto}
+.ktv[data-layout=stage]:not(.no-video):not(.no-song) .ktv-stage{display:none}
+.ktv[data-layout=stage] .ktv-deck{background:#07060F}
+.singer{position:absolute;z-index:1;cursor:pointer}.singer>div,.av,.av-img{display:block;width:100%;height:100%}.av{overflow:visible}.singer:active{scale:.98}
+.av-img{position:relative}.av-img img{position:absolute;inset:0;width:100%;height:96%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}.av-shadow{position:absolute;left:12%;right:12%;bottom:0;height:5%;border-radius:50%;background:rgb(0 0 0/.5)}
+.led{position:absolute;z-index:1;min-height:34px;text-align:center;font:700 clamp(1.05rem,2.6vw,1.7rem)/1.35 var(--display);color:var(--ly-color);text-shadow:0 0 18px rgb(var(--led-rgb)),0 1px 3px #000;padding:0 8px;text-wrap:balance;pointer-events:none}
+.av-edit{display:grid;gap:16px}.av-stage{height:250px;border-radius:18px;display:grid;place-items:end center;padding-bottom:10px;background:radial-gradient(ellipse 60% 24% at 50% 94%,rgb(255 240 214/.5),transparent),radial-gradient(ellipse at 50% 0,rgb(var(--led-rgb)/.55),#0B0918 75%)}#av-view{height:232px;width:122px}#av-opts{display:grid;gap:10px;align-content:start}#av-opts h3{margin-top:4px}#av-opts .swatches{flex-wrap:wrap}
 
 /* แก้ไขเนื้อเพลง */
 .editor{height:calc(100dvh - var(--nav-h) - var(--net-h,0px));display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}

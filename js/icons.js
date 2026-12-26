@@ -5,6 +5,8 @@ const P = {
   karaoke: '<path d="M14.5 9.5 6 20l-2-2 10.5-8.5"/><circle cx="16.5" cy="7.5" r="4"/><path d="m13.7 4.7 5.6 5.6"/>',
   playlist: '<path d="M4 6h11M4 11h11M4 16h6"/><circle cx="15.5" cy="17.5" r="2.5"/><path d="M18 17.5V9l3 1.5"/>',
   studio: '<path d="M6 4v5M6 13v7M12 4v9M12 17v3M18 4v3M18 11v9"/><path d="M3.5 11h5M9.5 15h5M15.5 9h5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  stage: '<rect x="5" y="6" width="14" height="8" rx="1"/><path d="M3 18.5h18M7 3v3M17 3v3M12 14v4.5"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>',
   more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1.5 1.500M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.700l1.5-1.5"/>',
